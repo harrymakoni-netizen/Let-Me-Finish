@@ -31,7 +31,7 @@ export function SettingsScreen() {
       <PageHeader title="Settings" lead="Changes are saved as you make them." />
       <div className="lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-12">
         <nav aria-label="Settings sections" className="mb-6 lg:mb-0">
-          <ul className="flex flex-wrap gap-x-5 lg:sticky lg:top-10 lg:flex-col">
+          <ul className="flex flex-wrap gap-x-5 lg:sticky lg:top-28 lg:flex-col">
             {SECTIONS.map((s) => (
               <li key={s.id}>
                 <a href={`#${s.id}`} className="inline-flex min-h-11 items-center font-semibold text-ink-soft hover:text-sea">
@@ -62,7 +62,7 @@ export function SettingsScreen() {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 rounded-card bg-surface p-5 sm:p-8">
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-card bg-surface p-5 sm:p-8">
       <h2 id={`${id}-title`} className="mb-5 text-2xl">
         {title}
       </h2>

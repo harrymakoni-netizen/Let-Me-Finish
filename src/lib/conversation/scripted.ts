@@ -50,6 +50,11 @@ export function scriptedReply(scenario: Scenario, messages: ChatMessage[], term:
   const previousLine = [...messages].reverse().find((m) => m.role === "partner" && !m.aside);
   const beat = lastBeat(scenario, messages);
 
+  // Stepping in before a word was said (the AI partner couldn't be reached): open the scene.
+  if (messages.length === 0 && scenario.opener) {
+    return { text: tx(scenario.opener), closing: false, aside: false, beat: 0 };
+  }
+
   if (suggestsCrisis(said)) {
     return { text: CRISIS_REPLY, closing: false, aside: true, beat };
   }

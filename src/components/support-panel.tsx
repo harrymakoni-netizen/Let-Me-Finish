@@ -48,7 +48,7 @@ export function ContactList({ contacts }: { contacts: Contact[] }) {
  * Shown inside a conversation when something a person said suggests they may
  * need more than practice. Calm, plain and honest about what this app is.
  */
-export function SupportPanel() {
+export function SupportPanel({ urgent }: { urgent?: boolean }) {
   const region = useData((d) => d.profile.region);
   const support = supportFor(region);
   const regionLabel = REGION_OPTIONS.find((r) => r.id === region)?.label;
@@ -63,11 +63,15 @@ export function SupportPanel() {
         This app isn’t monitored and can’t contact anyone for you. These people can listen, today.
         {region !== "other" && regionLabel ? ` Showing support for ${regionLabel}.` : ""}
       </p>
-      <p className="mt-4 flex items-start gap-2.5 rounded-field bg-surface p-4">
+      <p
+        // The conversation keeps this line in view while it is the newest thing there.
+        data-urgent={urgent ? "" : undefined}
+        className="mt-4 flex items-start gap-2.5 rounded-field bg-surface p-4 [scroll-margin-block:var(--clear-top)_var(--clear-bottom)]"
+      >
         <Phone aria-hidden="true" className="mt-1 size-4 shrink-0 text-danger" />
         <span>
-          If you might act on thoughts of harming yourself, or you’re in danger, call{" "}
-          <strong>{support.emergency.number}</strong> now.
+          If you might act on thoughts of harming yourself, or you’re in danger, call <strong>{support.emergency.number}</strong>{" "}
+          now.
           {support.emergency.note ? ` ${support.emergency.note}` : ""}
         </span>
       </p>

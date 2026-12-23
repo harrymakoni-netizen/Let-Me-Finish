@@ -69,7 +69,16 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
 
 /** The top of a page: a band of stage from edge to edge, with whatever the page opens with. */
 export function Band({ children, className }: { children: ReactNode; className?: string }) {
-  return <header className={cx("stage band mb-10 pb-10 pt-8 sm:mb-14 sm:pb-16 sm:pt-14", className)}>{children}</header>;
+  return (
+    <header
+      className={cx(
+        "stage band mb-10 pb-10 pt-8 sm:mb-14 sm:pb-16 sm:pt-14 max-lg:short:mb-8 max-lg:short:pb-8 max-lg:short:pt-4",
+        className,
+      )}
+    >
+      {children}
+    </header>
+  );
 }
 
 export const titleClass = "min-w-0 break-words text-[min(2.625rem,13vw)] sm:text-6xl lg:text-7xl";
@@ -197,7 +206,10 @@ export function Track({ stages, current, className }: { stages: readonly string[
                   aria-hidden="true"
                   viewBox="0 0 100 40"
                   preserveAspectRatio="none"
-                  className={cx("absolute left-2.5 top-0 h-9 w-full overflow-visible forced-color-adjust-auto", state === "past" ? "text-ink" : "text-line-strong")}
+                  className={cx(
+                    "absolute left-2.5 top-0 h-9 w-full overflow-visible forced-color-adjust-auto",
+                    state === "past" ? "text-ink" : "text-line-strong",
+                  )}
                 >
                   <path
                     d="M2 38C14 -11 86 -11 98 38"

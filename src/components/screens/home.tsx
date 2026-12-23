@@ -2,7 +2,7 @@
 
 import { Check, Minus } from "lucide-react";
 import { useState } from "react";
-import { getScenario } from "@/lib/content/scenarios";
+import { conversationTitle } from "@/lib/content/scenarios";
 import { nextStep, stepsFor, type DailyStep } from "@/lib/daily";
 import { useApp, useData, useNow, useTx } from "@/lib/hooks";
 import type { DailySession, SelfRatings } from "@/lib/types";
@@ -66,7 +66,7 @@ export function HomeScreen() {
         </div>
       </Band>
 
-      {active ? <PickItUp title={active.custom?.title ?? getScenario(active.scenarioId)?.title ?? "Your conversation"} /> : null}
+      {active ? <PickItUp title={conversationTitle(active)} /> : null}
 
       <div className={cx("grid grid-cols-1 gap-x-16 gap-y-14", session && "lg:grid-cols-[1.45fr_1fr]")}>
         {session ? <TodaySession session={session} /> : null}

@@ -77,6 +77,21 @@ describe("the scripted partner", () => {
     expect(lines[1].text).toBe(scenario.beats[0]);
   });
 
+  it("opens the scene when it steps in before anyone has spoken", () => {
+    const scene = scenarioFromCustom({
+      title: "The boiler",
+      partner: "my landlord",
+      setting: "On the doorstep",
+      aim: "",
+      channel: "in_person",
+      whoStarts: "partner",
+    });
+    const first = scriptedReply(scene, [], "stammer");
+    expect(first).toMatchObject({ text: scene.opener, beat: 0, closing: false });
+    const reply = scriptedReply(scene, [partner(first.text, first.beat), user("It’s about the boiler")], "stammer");
+    expect(reply).toMatchObject({ text: scene.beats[0], beat: 1 });
+  });
+
   it("answers a crisis disclosure with the fixed support message", () => {
     const { lines } = play("friend-catchup", ["honestly I want to kill myself"]);
     expect(lines[0].aside).toBe(true);

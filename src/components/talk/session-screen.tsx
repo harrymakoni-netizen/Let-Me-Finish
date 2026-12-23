@@ -7,7 +7,7 @@ import { Mark } from "@/components/brand";
 import { ConsentCard } from "@/components/consent-card";
 import { Ratings } from "@/components/ratings";
 import { SceneArt } from "@/components/scene-art";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink, TextButton } from "@/components/ui/button";
 import { Segmented, TextArea } from "@/components/ui/form";
 import { BackLink, Callout } from "@/components/ui/layout";
 import { partnerNames, type Scenario } from "@/lib/content/scenarios";
@@ -24,29 +24,51 @@ import { useApp, useConsent, useData, useOnline, useTx } from "@/lib/hooks";
 import { browserRecognitionAvailable } from "@/lib/speech/recognizer";
 import { ring } from "@/lib/speech/ring";
 import { englishVoices, loadVoices } from "@/lib/speech/speaker";
-import { makeTx } from "@/lib/terms";
 import type { ListenerManner, SelfRatings } from "@/lib/types";
+import { cx } from "@/lib/util";
 import { LiveConversation, turnRule } from "./live-conversation";
 
-/** What this browser and this deployment can offer, discovered once on arrival. */
-function useCapabilities() {
-  const [caps, setCaps] = useState<{ ai: boolean | null; voices: boolean; recognition: boolean }>({
-    ai: null,
-    voices: false,
-    recognition: false,
-  });
+interface Capabilities {
+  /** The browser can turn speech into text. */
+  recognition: boolean;
+  /** The browser has a voice to read replies with. Null until it has said. */
+  voices: boolean | null;
+  /** The AI partner can be reached. Null until the server has said. */
+  ai: boolean | null;
+}
+
+/**
+ * What this browser and the server can do. Each answer arrives on its own, so a
+ * slow connection never makes a browser that can listen look like one that can't.
+ */
+function useCapabilities(): Capabilities {
+  // Known at once: this only ever renders in the browser, after saved data has loaded.
+  const [recognition] = useState(browserRecognitionAvailable);
+  const [voices, setVoices] = useState<boolean | null>(null);
+  const [ai, setAi] = useState<boolean | null>(null);
   const online = useOnline();
+
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchStatus(), loadVoices()]).then(([status, voices]) => {
-      if (cancelled) return;
-      setCaps({ ai: status.ai, voices: englishVoices(voices).length > 0, recognition: browserRecognitionAvailable() });
+    void loadVoices().then((all) => {
+      if (!cancelled) setVoices(englishVoices(all).length > 0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchStatus().then((status) => {
+      if (!cancelled) setAi(status.ai);
     });
     return () => {
       cancelled = true;
     };
   }, [online]);
-  return caps;
+
+  return { recognition, voices, ai };
 }
 
 export function SessionScreen() {
@@ -72,7 +94,7 @@ export function SessionScreen() {
 
   if (!launch) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-8 sm:py-28">
+      <div className="mx-auto w-full max-w-2xl gutter py-16 sm:py-28">
         <h1 className="text-5xl">That conversation isn’t here</h1>
         <p className="mt-3 text-lg text-ink-soft">It may have been finished or removed. You can choose another scene.</p>
         <ButtonLink href="/talk" size="lg" className="mt-6">
@@ -85,6 +107,13 @@ export function SessionScreen() {
 }
 
 type Stage = "ready" | "connecting" | "live" | "wrapup";
+
+interface Choices {
+  mode: "voice" | "text";
+  partner: "ai" | "scripted";
+  /** Leave the unfinished conversation where it is, and begin the scene again. */
+  fresh?: boolean;
+}
 
 function Session({ launch }: { launch: Launch }) {
   const router = useRouter();
@@ -109,28 +138,29 @@ function Session({ launch }: { launch: Launch }) {
     };
   }, []);
 
-  const begin = (choices: { mode: "voice" | "text"; partner: "ai" | "scripted" }) => {
+  const begin = ({ fresh, ...choices }: Choices) => {
+    const plan = fresh ? { ...launch, restore: null } : launch;
     // Another unfinished conversation is closed and recorded before a new one begins.
     const state = useApp.getState();
     const other = state.data.activeConversation;
-    if (other && other.sessionId !== launch.restore?.sessionId) {
-      const record = sessionRecord(other, other.custom?.title || "Conversation", state.data);
+    if (other && other.sessionId !== plan.restore?.sessionId) {
+      const record = sessionRecord(other, state.data);
       if (record) state.finishRoleplay(record);
       else state.saveConversation(null);
     }
 
-    const live = beginSession(launch, { ...choices, voiceAvailable: caps.voices });
+    const live = beginSession(plan, { ...choices, voiceAvailable: caps.voices === true });
     setSession(live);
     const go = () => {
       setStage("live");
-      startOrResume(live.controller, Boolean(launch.restore));
+      startOrResume(live.controller, Boolean(plan.restore));
     };
     const sounds = useApp.getState().data.settings.voice.sounds;
-    if (isPhone && !launch.restore && scenario.whoStarts === "partner") {
+    if (isPhone && !plan.restore && scenario.whoStarts === "partner") {
       setStage("connecting");
       if (sounds) stopRing.current = ring(2400);
       pickUp.current = setTimeout(go, sounds ? 2400 : 900);
-    } else if (isPhone && !launch.restore && scenario.whoStarts === "user") {
+    } else if (isPhone && !plan.restore && scenario.whoStarts === "user") {
       setStage("connecting");
       if (sounds) stopRing.current = ring(12_000);
     } else {
@@ -153,20 +183,20 @@ function Session({ launch }: { launch: Launch }) {
     const incoming = scenario.whoStarts === "user";
     const who = partnerNames(scenario.partner).mid;
     return (
-      <div className="stage flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-        <h1 className="text-[min(2.625rem,13vw)] sm:text-6xl" role="status">
+      <div className="stage flex flex-1 flex-col items-center justify-center px-6 py-16 text-center short:py-4">
+        <h1 className="text-[min(2.625rem,13vw)] sm:text-6xl short:text-4xl" role="status">
           {incoming ? "Your phone is ringing" : `Calling ${who}`}
         </h1>
-        <p className="mt-5 max-w-sm text-lg text-ink-soft">
+        <p className="mt-5 max-w-sm text-lg text-ink-soft short:mt-2 short:max-w-none">
           {incoming ? "Answer when you’re ready. You’ll speak first." : "They’ll pick up in a moment and speak first."}
         </p>
         {incoming ? (
           <button
             type="button"
             onClick={answer}
-            className="mt-14 flex flex-col items-center gap-4 rounded-3xl p-2 font-display text-xl font-semibold"
+            className="mt-14 flex flex-col items-center gap-4 rounded-3xl p-2 font-display text-xl font-semibold short:mt-5 short:gap-2"
           >
-            <span className="flex size-28 items-center justify-center rounded-full bg-voice text-on-voice">
+            <span className="flex size-28 items-center justify-center rounded-full bg-voice text-on-voice short:size-20">
               <Phone aria-hidden="true" className="size-10" />
             </span>
             Answer
@@ -174,11 +204,14 @@ function Session({ launch }: { launch: Launch }) {
         ) : (
           <span
             aria-hidden="true"
-            className="mt-14 flex size-28 items-center justify-center rounded-full border-2 border-line-strong"
+            className="mt-14 flex size-28 items-center justify-center rounded-full border-2 border-line-strong short:mt-5 short:size-20"
           >
             <Phone className="size-10" />
           </span>
         )}
+        <ButtonLink href={backHref} variant="quiet" className="mt-6 short:mt-2">
+          {incoming ? "Not now" : "Hang up"}
+        </ButtonLink>
       </div>
     );
   }
@@ -193,8 +226,7 @@ function Session({ launch }: { launch: Launch }) {
           // Record the conversation the moment it ends, so closing the tab loses nothing.
           session.stopSaving();
           const state = useApp.getState();
-          const title = makeTx(state.data.profile.term)(scenario.title);
-          const record = sessionRecord(session.controller.snapshot(), title, state.data);
+          const record = sessionRecord(session.controller.snapshot(), state.data);
           if (record) {
             state.finishRoleplay(record);
             setRecordedId(record.id);
@@ -281,9 +313,9 @@ function ReadyPanel({
   onBegin,
 }: {
   launch: Launch;
-  caps: { ai: boolean | null; voices: boolean; recognition: boolean };
+  caps: Capabilities;
   backHref: string;
-  onBegin: (choices: { mode: "voice" | "text"; partner: "ai" | "scripted" }) => void;
+  onBegin: (choices: Choices) => void;
 }) {
   const tx = useTx();
   const scenario = launch.scenario;
@@ -302,7 +334,9 @@ function ReadyPanel({
   const canSpeak = caps.recognition;
   const mode: "voice" | "text" = wanted === "voice" && canSpeak && voiceConsent ? "voice" : "text";
   const aiReachable = caps.ai === true && online;
-  const partner: "ai" | "scripted" = aiReachable && aiConsent && !scriptedOnly ? "ai" : "scripted";
+  const wantsAi = online && aiConsent && !scriptedOnly;
+  // Started before the server has answered? Try the AI partner: the script takes over if it can't be reached.
+  const partner: "ai" | "scripted" = wantsAi && caps.ai !== false ? "ai" : "scripted";
   const resuming = Boolean(launch.restore && launch.restore.messages.length > 0);
   const partnerName = partnerNames(scenario.partner);
 
@@ -314,130 +348,146 @@ function ReadyPanel({
         : "Make the call"
       : "Start the conversation";
 
+  const rule = turnRule(partnerName.start, mode === "voice" && autoEnd.enabled ? autoEnd.seconds : null);
+  // Everything beside the stage lines up with the page's own margins.
+  const side = "gutter lg:pl-14 lg:pr-[max(2rem,calc((100vw-74rem)/2+2rem))]";
+
   return (
-    <div className="@container flex w-full flex-1 flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">
+    <div className="@container flex w-full flex-1 flex-col [--clear-bottom:10rem] lg:grid lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[auto_auto_1fr]">
       {/* The scene is already waiting, on its stage. */}
-      <div className="stage flex flex-col px-4 pt-3 sm:px-8 lg:pl-[max(2rem,calc((100vw-74rem)/2+2rem))] lg:pr-14 lg:pt-6">
+      <div className="stage flex flex-col gutter pt-3 max-lg:order-1 max-lg:short:pb-6 lg:row-span-3 lg:pl-[max(2rem,calc((100vw-74rem)/2+2rem))] lg:pr-14 lg:pt-6">
         <div className="lg:sticky lg:top-6 lg:flex lg:min-h-[calc(100dvh-1.5rem)] lg:flex-col">
           <BackLink href={backHref}>Back</BackLink>
-          <h1 className="mt-4 break-words text-[min(2.625rem,13vw)] sm:text-6xl lg:mt-8 xl:text-7xl">{tx(scenario.title)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">
+          <h1 className="mt-4 break-words text-[min(2.625rem,13vw)] sm:text-6xl max-lg:short:mt-0 max-lg:short:text-4xl lg:mt-8 xl:text-7xl">
+            {tx(scenario.title)}
+          </h1>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed max-lg:short:mt-2 max-lg:short:text-lg">
             {tx(scenario.setting)}
           </p>
-          <p className="mt-4 max-w-xl">
+          <p className="mt-4 max-w-xl max-lg:short:mt-2">
             You’ll be talking with <strong className="font-semibold">{partnerName.full}</strong>. {sceneNote(scenario)}
           </p>
-          <div className="mt-10 flex flex-1 items-end lg:min-h-56">
+          <div className="mt-10 flex flex-1 items-end max-lg:short:hidden lg:min-h-56">
             <SceneArt scenario={scenario} className="aspect-[5/3] w-full max-w-sm rounded-b-none max-sm:mx-auto lg:max-w-md" />
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col px-4 pt-9 sm:px-8 lg:pb-14 lg:pl-14 lg:pr-[max(2rem,calc((100vw-74rem)/2+2rem))] lg:pt-20">
-        <section className="space-y-7" aria-labelledby="how">
-          <h2 id="how" className="text-[1.75rem] sm:text-3xl">
-            How you’ll take part
-          </h2>
-          {resuming ? (
-            <Callout tone="info" title="You were part-way through">
-              <p>Everything said so far is still here. Carry on from where you stopped.</p>
-            </Callout>
-          ) : null}
-          <Segmented
-            legend="Speak or type"
-            options={[
-              { id: "voice", label: "Speak" },
-              { id: "text", label: "Type" },
-            ]}
-            value={wanted}
-            onChange={(next) => {
-              setWanted(next);
-              updateProfile({ mode: next });
-            }}
+      <section className={cx(side, "space-y-7 pt-9 max-lg:order-3 lg:pt-20")} aria-labelledby="how">
+        <h2 id="how" className="text-[1.75rem] sm:text-3xl">
+          How you’ll take part
+        </h2>
+        {resuming ? (
+          <Callout tone="info" title="You were part-way through">
+            <p>Everything said so far is still here. Carry on from where you stopped, or begin the scene again.</p>
+            <TextButton onClick={() => onBegin({ mode, partner, fresh: true })}>Start again</TextButton>
+          </Callout>
+        ) : null}
+        <Segmented
+          legend="Speak or type"
+          options={[
+            { id: "voice", label: "Speak" },
+            { id: "text", label: "Type" },
+          ]}
+          value={wanted}
+          onChange={(next) => {
+            setWanted(next);
+            updateProfile({ mode: next });
+          }}
+        />
+        {wanted === "voice" && !canSpeak ? (
+          <Callout>
+            <p>This browser can’t turn speech into text, so this conversation will be typed. Chrome, Edge and Safari can.</p>
+          </Callout>
+        ) : null}
+        {wanted === "voice" && canSpeak ? (
+          <ConsentCard
+            purpose="voice"
+            allowLabel="Allow speech recognition"
+            alternative={
+              <Button variant="quiet" onClick={() => setWanted("text")}>
+                I’ll type instead
+              </Button>
+            }
           />
-          {wanted === "voice" && !canSpeak ? (
-            <Callout>
-              <p>This browser can’t turn speech into text, so this conversation will be typed. Chrome, Edge and Safari can.</p>
-            </Callout>
-          ) : null}
-          {wanted === "voice" && canSpeak ? (
-            <ConsentCard
-              purpose="voice"
-              allowLabel="Allow speech recognition"
-              alternative={
-                <Button variant="quiet" onClick={() => setWanted("text")}>
-                  I’ll type instead
-                </Button>
-              }
-            />
-          ) : null}
-          {mode === "voice" ? (
-            <p className="flex items-start gap-2 text-[0.9375rem] text-ink-soft">
-              <Mic aria-hidden="true" className="mt-1 size-4 shrink-0" />
-              <span>
-                Your browser will ask for the microphone when you start. You can switch to typing at any point.
-                {speakReplies && !caps.voices ? " This browser has no voice installed, so replies will be shown as text." : ""}
-              </span>
-            </p>
-          ) : null}
-
-          <div>
-            <Segmented<ListenerManner>
-              legend={`How ${partnerName.mid} comes across`}
-              options={[
-                { id: "warm", label: "Warm" },
-                { id: "neutral", label: "Neutral" },
-                { id: "brisk", label: "Brisk" },
-              ]}
-              value={manner}
-              onChange={(next) => updatePartner({ manner: next })}
-            />
-            {partner === "scripted" ? (
-              <p className="mt-2 text-[0.9375rem] text-ink-soft">This changes the AI partner. The script stays the same.</p>
-            ) : manner === "brisk" ? (
-              <p className="mt-2 text-[0.9375rem] text-ink-soft">
-                Short and businesslike, like a busy day. They still never hurry you.
-              </p>
-            ) : null}
-          </div>
-
-          <div>
-            <p className="font-semibold">{partner === "ai" ? "AI partner" : "Scripted partner"}</p>
-            <p className="mt-0.5 text-[0.9375rem] text-ink-soft">
-              {partner === "ai"
-                ? "Replies are written by an AI that responds to what you actually say."
-                : !online
-                  ? "You’re offline, so this scene follows a script. It works without a connection and sends nothing anywhere."
-                  : caps.ai === null
-                    ? "Checking whether the AI partner is available…"
-                    : !caps.ai
-                      ? "This scene follows a script. It sends nothing anywhere."
-                      : scriptedOnly
-                        ? "You’ve chosen to keep conversations on this device, so this scene follows a script."
-                        : "This scene will follow a script unless you switch on the AI partner below."}
-            </p>
-            {aiReachable && !scriptedOnly ? (
-              <div className="mt-3">
-                <ConsentCard purpose="ai" allowLabel="Use the AI partner" />
-              </div>
-            ) : null}
-          </div>
-        </section>
-
-        <div className="safe-bottom sticky bottom-0 -mx-4 mt-9 border-t border-line bg-ground px-4 pt-3 @max-xs:static @max-xs:border-0 sm:-mx-8 sm:px-8 lg:static lg:m-0 lg:mt-9 lg:border-0 lg:p-0">
-          <Button size="lg" block onClick={() => onBegin({ mode, partner })}>
-            {beginLabel}
-          </Button>
-          <p className="mt-3 text-center text-[0.9375rem] text-ink-soft max-lg:mb-1">
-            {turnRule(partnerName.start, mode === "voice" && autoEnd.enabled ? autoEnd.seconds : null)}
+        ) : null}
+        {mode === "voice" ? (
+          <p className="flex items-start gap-2 text-[0.9375rem] text-ink-soft">
+            <Mic aria-hidden="true" className="mt-1 size-4 shrink-0" />
+            <span>
+              Your browser will ask for the microphone when you start. You can switch to typing at any point.
+              {speakReplies && caps.voices === false
+                ? " This browser has no voice installed, so replies will be shown as text."
+                : ""}
+            </span>
           </p>
+        ) : null}
+
+        <div>
+          <Segmented<ListenerManner>
+            legend={`How ${partnerName.mid} comes across`}
+            options={[
+              { id: "warm", label: "Warm" },
+              { id: "neutral", label: "Neutral" },
+              { id: "brisk", label: "Brisk" },
+            ]}
+            value={manner}
+            onChange={(next) => updatePartner({ manner: next })}
+          />
+          {partner === "scripted" ? (
+            <p className="mt-2 text-[0.9375rem] text-ink-soft">This changes the AI partner. The script stays the same.</p>
+          ) : manner === "brisk" ? (
+            <p className="mt-2 text-[0.9375rem] text-ink-soft">
+              Short and businesslike, like a busy day. They still never hurry you.
+            </p>
+          ) : null}
         </div>
 
-        {scenario.tryThis.length > 0 && !resuming ? (
-          <section
-            className="mt-10 border-t border-line pt-8 max-lg:order-first max-lg:mb-10 max-lg:mt-0 max-lg:border-0 max-lg:pt-0"
-            aria-labelledby="ideas"
-          >
+        <div>
+          <p className="font-semibold">{partner === "ai" ? "AI partner" : "Scripted partner"}</p>
+          <p className="mt-0.5 text-[0.9375rem] text-ink-soft">
+            {partner === "ai" && caps.ai
+              ? "Replies are written by an AI that responds to what you actually say."
+              : !online
+                ? "You’re offline, so this scene follows a script. It works without a connection and sends nothing anywhere."
+                : caps.ai === null
+                  ? "Checking whether the AI partner is available…"
+                  : !caps.ai
+                    ? "This scene follows a script. It sends nothing anywhere."
+                    : scriptedOnly
+                      ? "You’ve chosen to keep conversations on this device, so this scene follows a script."
+                      : "This scene will follow a script unless you switch on the AI partner below."}
+          </p>
+          {aiReachable && !scriptedOnly ? (
+            <div className="mt-3">
+              <ConsentCard purpose="ai" allowLabel="Use the AI partner" />
+            </div>
+          ) : null}
+        </div>
+
+        {/* With the largest text there is only room for the button in the bar below. */}
+        <p className="hidden text-ink-soft @max-xs:block">{rule}</p>
+      </section>
+
+      {/* Never further away than the bottom of the screen, however tall the scene above. */}
+      <div
+        className={cx(
+          side,
+          "pinned safe-bottom sticky bottom-0 mt-9 border-t border-line bg-ground pt-3 max-lg:order-4 cramped:static",
+          "max-lg:short:flex max-lg:short:items-center max-lg:short:gap-6 lg:static lg:border-0 lg:pb-0 lg:pt-0 lg:last:pb-14",
+        )}
+      >
+        <Button size="lg" block className="max-lg:short:w-auto max-lg:short:shrink-0" onClick={() => onBegin({ mode, partner })}>
+          {beginLabel}
+        </Button>
+        <p className="mt-3 text-center text-[0.9375rem] text-ink-soft @max-xs:hidden max-lg:mb-1 max-lg:short:mt-0 max-lg:short:text-left">
+          {rule}
+        </p>
+      </div>
+
+      {scenario.tryThis.length > 0 && !resuming ? (
+        <section className={cx(side, "pt-9 max-lg:order-2 max-lg:short:pt-6 lg:pb-14 lg:pt-10")} aria-labelledby="ideas">
+          <div className="border-line lg:border-t lg:pt-8">
             <h2 id="ideas" className="text-xl">
               Ideas, if you want one
             </h2>
@@ -446,9 +496,9 @@ function ReadyPanel({
                 <li key={idea}>{tx(idea)}</li>
               ))}
             </ul>
-          </section>
-        ) : null}
-      </div>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -501,7 +551,7 @@ function WrapUp({
 
   return (
     <div className="flex-1">
-      <div className="stage px-4 py-14 sm:px-8 sm:py-24">
+      <div className="stage gutter py-14 sm:py-24">
         <div className="mx-auto max-w-4xl">
           <h1 ref={headingRef} tabIndex={-1} className="text-[min(3rem,14vw)] outline-none sm:text-7xl lg:text-8xl">
             You saw it through
@@ -523,7 +573,7 @@ function WrapUp({
         </div>
       </div>
 
-      <div className="px-4 py-10 sm:px-8 sm:py-14">
+      <div className="gutter py-10 sm:py-14">
         <div className="mx-auto max-w-4xl">
           <section aria-labelledby="felt">
             <h2 id="felt" className="text-2xl">

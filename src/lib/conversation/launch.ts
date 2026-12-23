@@ -1,7 +1,7 @@
 "use client";
 
 import { consentSnapshot, hasConsent } from "../consent";
-import { CUSTOM_SCENARIO_ID, getScenario, scenarioFromCustom, type Scenario } from "../content/scenarios";
+import { conversationTitle, CUSTOM_SCENARIO_ID, getScenario, scenarioFromCustom, type Scenario } from "../content/scenarios";
 import { BrowserRecognizer, browserRecognitionCtor, isAndroid, recognitionLanguage } from "../speech/recognizer";
 import { BrowserSpeaker, type Speaker } from "../speech/speaker";
 import { useApp } from "../store";
@@ -27,17 +27,45 @@ export interface LaunchChoices {
   voiceAvailable: boolean;
 }
 
-/** Work out what to launch from the address bar and the person's saved data. */
-export function resolveLaunch(
-  params: { scenario?: string | null; scene?: string | null; journey?: string | null; resume?: string | null; daily?: string | null },
-  data: AppData,
-): Launch | null {
-  if (params.resume && data.activeConversation) {
-    const snap = data.activeConversation;
+interface LaunchParams {
+  scenario?: string | null;
+  scene?: string | null;
+  journey?: string | null;
+  resume?: string | null;
+  daily?: string | null;
+}
+
+/**
+ * Work out what to launch from the address bar and the person's saved data.
+ *
+ * Coming back to a scene they were part-way through picks it up again. Phones
+ * drop background tabs without asking, and nobody should have to get through
+ * the same opening twice because of it.
+ */
+export function resolveLaunch(params: LaunchParams, data: AppData): Launch | null {
+  const snap = data.activeConversation;
+  if (params.resume && snap) {
     const scenario = snap.custom ? scenarioFromCustom(snap.custom) : getScenario(snap.scenarioId);
     if (!scenario) return null;
     return { scenario, custom: snap.custom, journeyId: snap.journeyId, fromDaily: snap.fromDaily, restore: snap };
   }
+  const launch = freshLaunch(params, data);
+  if (!launch || !snap || !isPartWay(snap) || !isSameScene(launch, snap)) return launch;
+  return { ...launch, fromDaily: launch.fromDaily || snap.fromDaily, restore: snap };
+}
+
+/** They have said something, or begun to. */
+function isPartWay(snap: ConversationSnapshot): boolean {
+  return snap.messages.some((m) => m.role === "user") || snap.draft.trim() !== "";
+}
+
+function isSameScene(launch: Launch, snap: ConversationSnapshot): boolean {
+  if (launch.scenario.id !== snap.scenarioId || launch.journeyId !== snap.journeyId) return false;
+  const words = (c?: CustomScenario) => (c ? [c.title, c.partner, c.setting, c.aim, c.channel, c.whoStarts].join("\n") : "");
+  return words(launch.custom) === words(snap.custom);
+}
+
+function freshLaunch(params: LaunchParams, data: AppData): Launch | null {
   const fromDaily = Boolean(params.daily);
   if (params.journey) {
     const journey = data.journeys.find((j) => j.id === params.journey);
@@ -181,7 +209,6 @@ export function startOrResume(controller: ConversationController, restored: bool
 /** Turn a conversation (finished, or abandoned mid-way) into a history record. */
 export function sessionRecord(
   snapshot: ConversationSnapshot,
-  title: string,
   data: AppData,
   endedAt: string = new Date().toISOString(),
 ): RoleplaySession | null {
@@ -191,7 +218,7 @@ export function sessionRecord(
   return {
     id: snapshot.sessionId,
     scenarioId: snapshot.scenarioId,
-    title,
+    title: makeTx(data.profile.term)(conversationTitle(snapshot)),
     custom: snapshot.custom,
     journeyId: snapshot.journeyId,
     mode: snapshot.mode,

@@ -16,12 +16,17 @@ export function CardScreen() {
   const words = saved ?? tx(DEFAULT_CARD);
   const [draft, setDraft] = useState<string | null>(null);
   // Longer wording gets smaller type so it always fits on one screen.
-  const size = words.length > 110 ? "text-[min(1.875rem,10vw)] sm:text-5xl" : words.length > 60 ? "text-[min(2.25rem,11.5vw)] sm:text-6xl" : "text-[min(3rem,13vw)] sm:text-8xl";
+  const size =
+    words.length > 110
+      ? "text-[min(1.875rem,10vw)] sm:text-5xl short:text-[min(2.25rem,10vh)]"
+      : words.length > 60
+        ? "text-[min(2.25rem,11.5vw)] sm:text-6xl short:text-[min(3rem,12vh)]"
+        : "text-[min(3rem,13vw)] sm:text-8xl short:text-[min(4rem,17vh)]";
 
   if (draft !== null)
     return (
       <form
-        className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8"
+        className="mx-auto w-full max-w-2xl gutter py-10"
         onSubmit={(e) => {
           e.preventDefault();
           updateProfile({ cardText: draft.trim() || undefined });
@@ -49,7 +54,7 @@ export function CardScreen() {
     );
 
   return (
-    <div className="stage flex flex-1 flex-col px-5 sm:px-12">
+    <div className="stage flex flex-1 flex-col gutter sm:pl-[max(3rem,var(--gutter-left))] sm:pr-[max(3rem,var(--gutter-right))]">
       <div className="no-print flex items-center justify-between py-3">
         <BackLink href="/home">Today</BackLink>
         <Button size="sm" variant="quiet" onClick={() => setDraft(words)}>
@@ -57,8 +62,10 @@ export function CardScreen() {
         </Button>
       </div>
       <h1 className="sr-only">Your card</h1>
-      <p className={`flex flex-1 items-center whitespace-pre-wrap break-words pb-16 font-display font-semibold leading-[1.12] tracking-tight ${size}`}>
-        <span className="min-w-0 max-w-[20ch]">{words}</span>
+      <p
+        className={`flex flex-1 items-center whitespace-pre-wrap break-words pb-16 short:pb-6 font-display font-semibold leading-[1.12] tracking-tight ${size}`}
+      >
+        <span className="min-w-0 max-w-[20ch] short:max-w-none">{words}</span>
       </p>
     </div>
   );

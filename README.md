@@ -8,13 +8,13 @@ A patient, private speech companion for adults who stammer. Built from the *Let 
 A person's turn stays open through silence, blocks, repetitions and speech-engine time-outs. **Only "I'm finished" ends it** (automatic end-of-turn is opt-in, and never fires before they have said something). That rule lives in a pure state machine (`src/lib/conversation/machine.ts`) with fuzz tests, and is checked again in the controller and in a real browser with a scripted microphone.
 
 ## What's here
-- **Talk**: 11 scenes (friend, lecturer, recruiter, cashier, colleague, phone agent…), your own scenes, phone calls with a ring, voice or typing, pause/stop at any time, transcript correction, reply reporting, crisis support panel.
+- **Talk**: 11 scenes (friend, lecturer, recruiter, cashier, colleague, phone agent…), your own scenes, phone calls with a ring, voice or typing, pause/stop at any time, transcript correction, reply reporting, crisis support panel. Come back to a scene you were part-way through, even after the phone dropped the tab, and it picks up where you were.
 - **Two partners**: an AI partner (Claude, via `/api/v1/roleplays/{id}/turns`, streamed and checked sentence by sentence against the behaviour contract) and an offline scripted partner. The app falls back to the script automatically.
 - **Today**: a short or longer session whose steps mark themselves done. **Practice**: exercises, the library, and your own names, words and phrases, which also sit beside you in a conversation. **Journeys**: one real conversation from plan to looking back. **Progress**: ratings you gave yourself, and past conversations you chose to keep; no streaks, scores or ranking.
 - **A card to show someone** (`/card`): your own words, full screen, for when showing is easier than saying.
 - **Support** opens for anyone, before any setting up.
 - **Privacy**: local-first; recording never stored; separate versioned consents (microphone, AI, transcripts); retention windows; export, import, delete everything.
-- **Accessibility**: keyboard, skip link, native dialogs, text up to 150% (checked for overflow at 320px wide), reduced motion, high contrast (ours, and the system's own colours), text-only mode; axe checks on every main screen in light and dark, run with `npm run test:e2e`. There is no CI workflow yet.
+- **Accessibility**: keyboard, skip link, native dialogs, text up to 150% (checked for overflow at 320px wide), layouts for a phone on its side, reduced motion, high contrast (ours, and the system's own colours), text-only mode; axe checks on every main screen in light and dark, run with `npm run test:e2e`. There is no CI workflow yet.
 - **Offline**: the service worker saves every screen on the first visit, so they open without a connection; API calls and addresses that carry your own ids are never cached.
 - **Supabase schema** with row-level security (`supabase/migrations`), tested on real Postgres: users cannot read or write each other's rows.
 

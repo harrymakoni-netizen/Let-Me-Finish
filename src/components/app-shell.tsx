@@ -74,7 +74,7 @@ function ShellSkeleton() {
       <p className="sr-only" role="status">
         Loading your space…
       </p>
-      <div className="stage band pb-14 pt-10 sm:pb-20 sm:pt-16">
+      <div className="stage band pb-14 pt-10 sm:pb-20 sm:pt-16 max-lg:short:pt-4">
         <div className="h-14 w-80 max-w-full rounded-lg bg-surface" />
         <div className="mt-5 h-5 w-96 max-w-full rounded-lg bg-surface" />
       </div>
@@ -111,8 +111,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <header className="stage no-print @container sticky top-0 z-30">
-        <div className="mx-auto flex min-h-16 w-full max-w-[74rem] items-center justify-between gap-6 px-4 sm:px-8 lg:min-h-18">
+      <header className="stage no-print @container sticky top-0 z-30 short:static cramped:static">
+        <div className="mx-auto flex min-h-16 w-full max-w-[74rem] items-center justify-between gap-6 gutter lg:min-h-18">
           <Wordmark href={showNav ? "/home" : "/"} />
           {showNav ? (
             <>
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <OfflineNotice />
       <StorageNotice />
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[74rem] flex-1 px-4 pb-32 outline-none sm:px-8 lg:pb-24">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[74rem] flex-1 gutter pb-32 outline-none lg:pb-24">
         {open ? children : <Gate>{children}</Gate>}
       </main>
 
@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {showNav ? (
         <nav
           aria-label="Main"
-          className="no-print safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ground lg:hidden"
+          className="no-print safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ground cramped:static lg:hidden"
         >
           <ul className="mx-auto flex max-w-xl items-stretch justify-between px-1 pt-1.5">
             {PRIMARY.map((item) => {
@@ -236,7 +236,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
       <header className="stage no-print @container">
-        <div className="mx-auto flex min-h-16 max-w-[74rem] items-center justify-between px-4 sm:px-8 lg:min-h-18">
+        <div className="mx-auto flex min-h-16 max-w-[74rem] items-center justify-between gutter lg:min-h-18">
           <Wordmark href="/" />
           <Link
             href="/support"
@@ -248,7 +248,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <OfflineNotice />
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[74rem] flex-1 px-4 pb-24 outline-none sm:px-8">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[74rem] flex-1 gutter pb-24 outline-none">
         {children}
       </main>
     </div>

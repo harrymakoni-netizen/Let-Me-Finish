@@ -9,7 +9,7 @@ import { ButtonLink } from "./ui/button";
 import { PatienceDemo, SkipToHome } from "./welcome-demo";
 
 const tx = makeTx("stammer");
-const wide = "mx-auto w-full max-w-[78rem] px-4 sm:px-8";
+const wide = "mx-auto w-full max-w-[78rem] gutter";
 
 const PROMISES = [
   [

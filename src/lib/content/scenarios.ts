@@ -437,6 +437,11 @@ export function scenarioFromCustom(custom: CustomScenario): Scenario {
   };
 }
 
+/** What a conversation is called wherever it is listed, before the person's own terms are applied. */
+export function conversationTitle({ scenarioId, custom }: { scenarioId: string; custom?: CustomScenario }): string {
+  return (custom ? scenarioFromCustom(custom) : getScenario(scenarioId))?.title ?? "Your conversation";
+}
+
 /** Scenarios that fit the situations someone said matter to them, most relevant first. */
 export function scenariosFor(situationIds: string[]): Scenario[] {
   if (situationIds.length === 0) return SCENARIOS;

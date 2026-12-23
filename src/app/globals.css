@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* A phone on its side: wide enough, but with very little height. */
+@custom-variant short {
+  @media (max-height: 30rem) and (min-width: 36rem) {
+    @slot;
+  }
+}
+/* Too small a window to pin anything to its edges and still have room to read. */
+@custom-variant cramped {
+  @media (max-height: 17rem), (max-height: 30rem) and (max-width: 35.99rem) {
+    @slot;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Let Me Finish — design tokens
 
@@ -52,6 +65,7 @@
 /* The stage: a deep green room, in both themes. Everything placed on it picks
    up these values, so any component works there without a variant. */
 .stage {
+  color-scheme: dark;
   --ground: #004a43;
   --surface: #0a5a52;
   --sunk: #003a34;
@@ -284,8 +298,36 @@ html {
   font-size: calc(100% * var(--font-scale, 1));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: 5rem;
-  scroll-padding-bottom: 6rem;
+}
+
+/* The space either side of a page, clear of the notch when a phone is on its side. */
+:root {
+  --gutter-left: max(1rem, env(safe-area-inset-left));
+  --gutter-right: max(1rem, env(safe-area-inset-right));
+}
+@media (min-width: 40rem) {
+  :root {
+    --gutter-left: max(2rem, env(safe-area-inset-left));
+    --gutter-right: max(2rem, env(safe-area-inset-right));
+  }
+}
+
+/* Whatever the keyboard lands on stays clear of the bars pinned to the top and
+   bottom. It is a margin on the content, not padding on the page: that would
+   count the bars themselves as hidden, and move the page when one was used. */
+:root {
+  --clear-top: 5.5rem;
+  --clear-bottom: 6rem;
+}
+.pinned,
+.lmf-dialog {
+  --clear-top: 0px;
+  --clear-bottom: 0px;
+}
+@layer base {
+  main :is(a, button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-block: var(--clear-top) var(--clear-bottom);
+  }
 }
 
 body {
@@ -405,6 +447,13 @@ a {
    Small shared pieces
    --------------------------------------------------------------------------- */
 
+@utility gutter {
+  padding-inline: var(--gutter-left) var(--gutter-right);
+}
+/* Lets something inside a gutter reach back out to the edges. */
+@utility gutter-out {
+  margin-inline: calc(var(--gutter-left) * -1) calc(var(--gutter-right) * -1);
+}
 @utility safe-bottom {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

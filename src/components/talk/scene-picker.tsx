@@ -9,7 +9,7 @@ import { Button, ButtonLink, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/form";
 import { PageHeader, SectionTitle, Tag } from "@/components/ui/layout";
-import { CUSTOM_SCENARIO_ID, getScenario, partnerNames, scenariosFor, type Scenario } from "@/lib/content/scenarios";
+import { conversationTitle, CUSTOM_SCENARIO_ID, partnerNames, scenariosFor, type Scenario } from "@/lib/content/scenarios";
 import { sessionRecord } from "@/lib/conversation/launch";
 import { fetchStatus } from "@/lib/conversation/partner-client";
 import { useApp, useConsent, useData, useOnline, useTx } from "@/lib/hooks";
@@ -32,12 +32,11 @@ export function ScenePicker() {
   const shown = all.filter((s) => channel === "all" || s.channel === channel);
   const matches = (s: Scenario) => s.situations.some((id) => situations.includes(id));
 
-  const activeTitle = active ? tx(active.custom?.title ?? getScenario(active.scenarioId)?.title ?? "Conversation") : "";
   const endActive = () => {
     const state = useApp.getState();
     const snap = state.data.activeConversation;
     if (!snap) return;
-    const record = sessionRecord(snap, activeTitle, state.data);
+    const record = sessionRecord(snap, state.data);
     if (record) state.finishRoleplay(record);
     else state.saveConversation(null);
   };
@@ -50,7 +49,7 @@ export function ScenePicker() {
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-card bg-sea-wash px-5 py-4 sm:px-7">
           <p>
             <span className="block font-semibold">You’re part-way through a conversation.</span>
-            <span className="text-ink-soft">{activeTitle}</span>
+            <span className="text-ink-soft">{tx(conversationTitle(active))}</span>
           </p>
           <div className="flex flex-wrap gap-2">
             <ButtonLink href="/talk/session?resume=1" size="sm">
