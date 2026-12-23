@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/home",
     scope: "/",
     display: "standalone",
-    orientation: "portrait-primary",
+    // No orientation: some people's phones are mounted sideways, and the app turns with them.
     background_color: "#004a43",
     theme_color: "#004a43",
     lang: "en-GB",
