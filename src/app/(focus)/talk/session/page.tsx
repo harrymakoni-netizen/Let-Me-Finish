@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Conversation" };
 
 export default function SessionPage() {
   return (
-    <Suspense fallback={<p className="py-10 text-ink-soft">Getting the scene ready…</p>}>
+    <Suspense fallback={<p className="px-4 py-10 text-ink-soft sm:px-8">Getting the scene ready…</p>}>
       <SessionScreen />
     </Suspense>
   );

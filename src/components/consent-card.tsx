@@ -7,25 +7,22 @@ import { useApp, useConsent, useTx } from "@/lib/hooks";
 import type { ConsentPurpose } from "@/lib/types";
 import { Button } from "./ui/button";
 
-/** The plain-language wording for one consent: summary first, specifics on request. */
-export function ConsentText({ purpose }: { purpose: ConsentPurpose }) {
+/** The specifics of one consent, in plain language, on request. */
+export function ConsentDetails({ purpose }: { purpose: ConsentPurpose }) {
   const tx = useTx();
   const def = CONSENTS[purpose];
   return (
-    <>
-      <p>{tx(def.summary)}</p>
-      <details className="mt-2">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal underline underline-offset-4">
-          What this means
-        </summary>
-        <ul className="mt-1 list-disc space-y-1.5 pl-5 text-[0.9375rem] text-ink-soft">
-          {def.details.map((d) => (
-            <li key={d}>{tx(d)}</li>
-          ))}
-          <li>If you switch it off later: {tx(def.whenOff)}</li>
-        </ul>
-      </details>
-    </>
+    <details>
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-semibold text-iris">
+        What this means<span className="sr-only">: {def.title}</span>
+      </summary>
+      <ul className="mb-3 mt-1 list-disc space-y-1.5 pl-5 text-[0.9375rem] text-ink-soft">
+        {def.details.map((d) => (
+          <li key={d}>{tx(d)}</li>
+        ))}
+        <li>If you switch it off later: {tx(def.whenOff)}</li>
+      </ul>
+    </details>
   );
 }
 
@@ -42,23 +39,20 @@ export function ConsentCard({
   allowLabel: string;
   alternative?: ReactNode;
 }) {
+  const tx = useTx();
   const granted = useConsent(purpose);
   const setConsent = useApp((s) => s.setConsent);
   if (granted) return null;
   const def = CONSENTS[purpose];
   return (
-    <section
-      aria-label={def.title}
-      className="rounded-card border border-line-strong bg-surface p-4 sm:p-5"
-    >
-      <h3 className="flex items-center gap-2 text-lg">
-        <ShieldCheck aria-hidden="true" className="size-5 text-teal" />
+    <section aria-label={def.title} className="rounded-field bg-iris-wash p-5">
+      <h3 className="flex items-center gap-2.5 text-lg">
+        <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-iris" />
         {def.title}
       </h3>
-      <div className="mt-2">
-        <ConsentText purpose={purpose} />
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <p className="mt-2">{tx(def.summary)}</p>
+      <ConsentDetails purpose={purpose} />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <Button onClick={() => setConsent(purpose, true)}>{allowLabel}</Button>
         {alternative}
       </div>

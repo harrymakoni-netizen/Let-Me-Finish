@@ -79,6 +79,8 @@ export interface Profile {
   sessionLength: "short" | "standard";
   region: RegionId;
   personalWords: PersonalWord[];
+  /** The person's own wording for the card they can show someone. */
+  cardText?: string;
 }
 
 export type ListenerManner = "warm" | "neutral" | "brisk";

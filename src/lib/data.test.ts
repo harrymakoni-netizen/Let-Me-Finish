@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyRevocation, grant, hasConsent, revoke, CONSENTS } from "./consent";
-import { buildExport, initialData, parseImport, pruneExpired } from "./data";
+import { buildExport, initialData, normalise, parseImport, pruneExpired } from "./data";
 import { sessionRecordShape } from "./test-helpers";
 
 const day = 86_400_000;
@@ -51,5 +51,28 @@ describe("export and import", () => {
     expect(parseImport(JSON.stringify(buildExport(d, now))).goals[0].text).toBe("ring the GP");
     expect(() => parseImport("nope")).toThrow();
     expect(() => parseImport(JSON.stringify({ app: "other" }))).toThrow();
+  });
+  it("drops malformed entries instead of letting them reach a screen", () => {
+    const d = normalise({
+      onboardedAt: ago(1),
+      profile: { term: "nonsense", region: 7, goalIds: ["phone", 3], cardText: "  I stammer.  " },
+      settings: { fontScale: 40, voice: { rate: 99, autoEnd: { enabled: true, seconds: 0 } } },
+      journeys: [null, "x", { id: "j", title: "Ring the GP", createdAt: ago(1), stage: "sideways" }],
+      checkIns: [{ id: "c", at: ago(1), ratings: { confidence: 9, effort: 2 } }],
+      daily: [{ id: "d", day: "2026-11-10", startedAt: ago(0), steps: { talk: "done" } }],
+      activeConversation: { sessionId: "s" },
+      roleplays: { length: 3 },
+    });
+    expect(d.profile).toMatchObject({ term: "stammer", region: "other", goalIds: ["phone"], cardText: "I stammer." });
+    expect(d.settings.fontScale).toBe(1);
+    expect(d.settings.voice.rate).toBe(1.3);
+    // A file can never make silence end a turn sooner than the app itself allows.
+    expect(d.settings.voice.autoEnd.seconds).toBe(4);
+    expect(d.journeys).toHaveLength(1);
+    expect(d.journeys[0]).toMatchObject({ stage: "prepare", rehearsalIds: [], plan: { message: "", supports: [] } });
+    expect(d.checkIns[0].ratings).toEqual({ effort: 2 });
+    expect(d.daily[0].steps).toEqual({ checkin: "todo", exercise: "todo", talk: "done", plan: "todo", reflect: "todo" });
+    expect(d.activeConversation).toBeNull();
+    expect(d.roleplays).toEqual([]);
   });
 });

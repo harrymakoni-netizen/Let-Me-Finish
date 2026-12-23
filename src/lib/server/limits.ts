@@ -88,3 +88,40 @@ export function clientKey(headers: Headers): string {
   if (forwarded) return forwarded.split(",")[0].trim() || "unknown";
   return headers.get("x-real-ip") ?? "unknown";
 }
+
+/**
+ * True when a browser says the request came from another site. Our own pages
+ * send "same-origin"; clients that are not browsers send nothing at all.
+ */
+export function isCrossSite(headers: Headers): boolean {
+  const site = headers.get("sec-fetch-site");
+  return site !== null && site !== "same-origin" && site !== "none";
+}
+
+/** Read a JSON body, refusing to hold more than `maxBytes` whatever its declared length says. */
+export async function readJson(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; value: unknown } | { ok: false; reason: "too_large" | "invalid" }> {
+  if (Number(request.headers.get("content-length") ?? "0") > maxBytes) return { ok: false, reason: "too_large" };
+  const reader = request.body?.getReader();
+  if (!reader) return { ok: false, reason: "invalid" };
+  const decoder = new TextDecoder();
+  let size = 0;
+  let body = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        return { ok: false, reason: "too_large" };
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    return { ok: true, value: JSON.parse(body + decoder.decode()) };
+  } catch {
+    return { ok: false, reason: "invalid" };
+  }
+}

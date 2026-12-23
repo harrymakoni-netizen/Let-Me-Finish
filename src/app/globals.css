@@ -3,120 +3,125 @@
 /* ---------------------------------------------------------------------------
    Let Me Finish — design tokens
 
-   Editorial and calm. Deep ink, warm off-white and a restrained teal carry the
-   interface; the violet-to-cyan "voice" gradient from the app icon is kept for
-   a few brand moments only.
+   One idea runs through everything: the full stop. Only the person speaking
+   can place it, so the dot stands for them. It closes every heading, marks
+   where they are on a path, shows their seat in each scene and is the button
+   that ends their turn. A solid dot is yours; a hollow one is someone else's.
+
+   The colours are taken from the app icon: midnight, violet, orchid, azure.
    --------------------------------------------------------------------------- */
 
 :root {
   color-scheme: light;
 
-  --paper: #f8f7f3;
+  --ground: #f3f3fa;
   --surface: #ffffff;
-  --surface-sunk: #f1efe8;
-  --ink: #10243a;
-  --ink-soft: #3b4d62;
-  --ink-faint: #55667a;
-  --line: #dedad0;
-  --line-strong: #7b8998;
+  --sunk: #e8e7f3;
+  --ink: #17142f;
+  --ink-soft: #474463;
+  --ink-faint: #5f5c7d;
+  --line: #dad8e8;
+  --line-strong: #827e9e;
 
-  --teal: #176d73;
-  --teal-deep: #0f5257;
-  --teal-wash: #e1efee;
-  --on-teal: #ffffff;
+  --iris: #4b36d6;
+  --iris-deep: #3724ae;
+  --iris-wash: #e7e3ff;
+  --on-iris: #ffffff;
 
-  --violet: #5a3fd0;
-  --violet-wash: #eeeafb;
+  --orchid-wash: #f6e4f8;
+  --azure-wash: #dce9ff;
+  --cyan-wash: #d8f1f7;
 
   --warn: #7a4a00;
   --warn-wash: #fbf0d8;
-  --danger: #a12c2c;
-  --danger-deep: #822020;
-  --danger-wash: #fbe8e6;
+  --danger: #a3264a;
+  --danger-deep: #841a39;
+  --danger-wash: #fde6ec;
   --on-danger: #ffffff;
 
-  --panel: #10243a;
-  --on-panel: #f6f4ee;
-  --on-panel-soft: #b9c6d4;
-  --panel-line: rgb(246 244 238 / 0.16);
+  --focus: #4b36d6;
+  --lift: 0 1px 2px rgb(23 20 47 / 0.05), 0 12px 32px -16px rgb(23 20 47 / 0.18);
+}
 
-  --focus: #5a3fd0;
-  --shadow: 0 1px 0 rgb(16 36 58 / 0.04);
-  --voice-gradient: linear-gradient(120deg, #b98cff 0%, #6a5bff 42%, #2e8bff 74%, #27c4ee 100%);
+/* The night panel keeps its own colours in both themes. */
+:root {
+  --night: #15122f;
+  --night-raised: #211d45;
+  --night-line: rgb(244 242 255 / 0.16);
+  --on-night: #f4f2ff;
+  --on-night-soft: #b7b2d6;
+  --night-iris: #a99bff;
+  --dot-gradient: linear-gradient(140deg, #a34fe0 0%, #5b45e8 48%, #2470e8 100%);
 }
 
 /* Dark values, shared by the explicit setting and the system preference. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #0b1828;
-  --surface: #10243a;
-  --surface-sunk: #0d1d30;
-  --ink: #f4f2ec;
-  --ink-soft: #c5cfdb;
-  --ink-faint: #a3b3c4;
-  --line: #223a55;
-  --line-strong: #7088a0;
+  --ground: #0d0b1e;
+  --surface: #17142f;
+  --sunk: #110f26;
+  --ink: #f2f0ff;
+  --ink-soft: #c3bfde;
+  --ink-faint: #a29dc2;
+  --line: #2b2750;
+  --line-strong: #7a75a0;
 
-  --teal: #74d4d8;
-  --teal-deep: #97e2e5;
-  --teal-wash: #123a41;
-  --on-teal: #06202a;
+  --iris: #a394ff;
+  --iris-deep: #bdb2ff;
+  --iris-wash: #2a2359;
+  --on-iris: #120e2e;
 
-  --violet: #b9a4ff;
-  --violet-wash: #25204f;
+  --orchid-wash: #3a1f45;
+  --azure-wash: #172c55;
+  --cyan-wash: #11353f;
 
   --warn: #f3cd7e;
   --warn-wash: #3a2d10;
-  --danger: #ffaaa3;
-  --danger-deep: #ffc4bf;
-  --danger-wash: #46201f;
-  --on-danger: #2b0b0a;
+  --danger: #ff9db4;
+  --danger-deep: #ffb9ca;
+  --danger-wash: #471a2a;
+  --on-danger: #2b0712;
 
-  --panel: #12304d;
-  --on-panel: #f6f4ee;
-  --on-panel-soft: #b9c6d4;
-  --panel-line: rgb(246 244 238 / 0.16);
-
-  --focus: #c9b8ff;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
+  --night: #1b1739;
+  --night-raised: #28234f;
+  --focus: #bdb2ff;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
 
-    --paper: #0b1828;
-    --surface: #10243a;
-    --surface-sunk: #0d1d30;
-    --ink: #f4f2ec;
-    --ink-soft: #c5cfdb;
-    --ink-faint: #a3b3c4;
-    --line: #223a55;
-    --line-strong: #7088a0;
+    --ground: #0d0b1e;
+    --surface: #17142f;
+    --sunk: #110f26;
+    --ink: #f2f0ff;
+    --ink-soft: #c3bfde;
+    --ink-faint: #a29dc2;
+    --line: #2b2750;
+    --line-strong: #7a75a0;
 
-    --teal: #74d4d8;
-    --teal-deep: #97e2e5;
-    --teal-wash: #123a41;
-    --on-teal: #06202a;
+    --iris: #a394ff;
+    --iris-deep: #bdb2ff;
+    --iris-wash: #2a2359;
+    --on-iris: #120e2e;
 
-    --violet: #b9a4ff;
-    --violet-wash: #25204f;
+    --orchid-wash: #3a1f45;
+    --azure-wash: #172c55;
+    --cyan-wash: #11353f;
 
     --warn: #f3cd7e;
     --warn-wash: #3a2d10;
-    --danger: #ffaaa3;
-    --danger-deep: #ffc4bf;
-    --danger-wash: #46201f;
-    --on-danger: #2b0b0a;
+    --danger: #ff9db4;
+    --danger-deep: #ffb9ca;
+    --danger-wash: #471a2a;
+    --on-danger: #2b0712;
 
-    --panel: #12304d;
-    --on-panel: #f6f4ee;
-    --on-panel-soft: #b9c6d4;
-    --panel-line: rgb(246 244 238 / 0.16);
-
-    --focus: #c9b8ff;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
+    --night: #1b1739;
+    --night-raised: #28234f;
+    --focus: #bdb2ff;
+    --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.6);
   }
 }
 
@@ -126,6 +131,8 @@
   --ink-faint: var(--ink);
   --line: var(--line-strong);
   --line-strong: var(--ink);
+  --on-night-soft: var(--on-night);
+  --night-line: var(--on-night);
 }
 @media (prefers-contrast: more) {
   :root:not([data-contrast="normal"]) {
@@ -133,24 +140,27 @@
     --ink-faint: var(--ink);
     --line: var(--line-strong);
     --line-strong: var(--ink);
+    --on-night-soft: var(--on-night);
+    --night-line: var(--on-night);
   }
 }
 
 @theme inline {
-  --color-paper: var(--paper);
+  --color-ground: var(--ground);
   --color-surface: var(--surface);
-  --color-sunk: var(--surface-sunk);
+  --color-sunk: var(--sunk);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-faint: var(--ink-faint);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-teal: var(--teal);
-  --color-teal-deep: var(--teal-deep);
-  --color-teal-wash: var(--teal-wash);
-  --color-on-teal: var(--on-teal);
-  --color-violet: var(--violet);
-  --color-violet-wash: var(--violet-wash);
+  --color-iris: var(--iris);
+  --color-iris-deep: var(--iris-deep);
+  --color-iris-wash: var(--iris-wash);
+  --color-on-iris: var(--on-iris);
+  --color-orchid-wash: var(--orchid-wash);
+  --color-azure-wash: var(--azure-wash);
+  --color-cyan-wash: var(--cyan-wash);
   --color-warn: var(--warn);
   --color-warn-wash: var(--warn-wash);
   --color-danger: var(--danger);
@@ -158,19 +168,20 @@
   --color-danger-wash: var(--danger-wash);
   --color-on-danger: var(--on-danger);
   --color-focus: var(--focus);
-  --color-panel: var(--panel);
-  --color-on-panel: var(--on-panel);
-  --color-on-panel-soft: var(--on-panel-soft);
-  --color-panel-line: var(--panel-line);
+  --color-night: var(--night);
+  --color-night-raised: var(--night-raised);
+  --color-night-line: var(--night-line);
+  --color-on-night: var(--on-night);
+  --color-on-night-soft: var(--on-night-soft);
+  --color-night-iris: var(--night-iris);
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: var(--font-display-face), ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-display: var(--font-display-face), var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-card: var(--shadow);
-  --radius-card: 0.875rem;
-  --radius-control: 0.75rem;
+  --shadow-lift: var(--lift);
+  --radius-card: 1.5rem;
+  --radius-field: 1rem;
 }
-
 
 /* ---------------------------------------------------------------------------
    Base
@@ -182,10 +193,11 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: 5rem;
+  scroll-padding-bottom: 6rem;
 }
 
 body {
-  background: var(--paper);
+  background: var(--ground);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
@@ -195,23 +207,32 @@ body {
   min-height: 100dvh;
 }
 
+/* Headings are set wide: these are words that take up the room they need. */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  font-stretch: 114%;
+  letter-spacing: -0.022em;
+}
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.018em;
-  font-optical-sizing: auto;
-  text-wrap: balance;
+  font-weight: 600;
+  line-height: 1.14;
 }
 h1 {
-  font-weight: 450;
-  letter-spacing: -0.028em;
+  font-stretch: 120%;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
 }
 
-p,
-li {
+/* `text-wrap` would undo the single line that `truncate` asks for. */
+:is(h1, h2, h3):not(.truncate) {
+  text-wrap: balance;
+}
+:is(p, li):not(.truncate) {
   text-wrap: pretty;
 }
 
@@ -219,12 +240,19 @@ li {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-  border-radius: 0.375rem;
+}
+/* A heading takes focus only so a screen reader starts there. */
+h1:focus-visible {
+  outline: none;
+}
+.bg-night :focus-visible,
+.bg-night:focus-visible {
+  outline-color: var(--night-iris);
 }
 
 ::selection {
-  background: var(--teal-wash);
-  color: var(--ink);
+  background: var(--iris);
+  color: var(--on-iris);
 }
 
 a {
@@ -237,6 +265,7 @@ a {
   :root:not([data-motion="full"]) *::before,
   :root:not([data-motion="full"]) *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
@@ -246,124 +275,134 @@ a {
 :root[data-motion="reduce"] *::before,
 :root[data-motion="reduce"] *::after {
   animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
 }
 
 /* ---------------------------------------------------------------------------
+   The dot
+   --------------------------------------------------------------------------- */
+
+/* The full stop at the end of a heading. It arrives a moment after the words. */
+.stop {
+  display: inline-block;
+  width: 0.2em;
+  height: 0.2em;
+  margin-left: 0.07em;
+  border-radius: 50%;
+  background: var(--iris);
+  animation: stop-land 420ms cubic-bezier(0.2, 1.4, 0.4, 1) 260ms both;
+}
+.bg-night .stop {
+  background: var(--night-iris);
+}
+@keyframes stop-land {
+  from {
+    transform: translateY(-0.5em) scale(0);
+    opacity: 0;
+  }
+}
+
+@utility dot-fill {
+  background-image: var(--dot-gradient);
+}
+
+/* Your turn is open: a slow, steady halo. It never reacts to sound. */
+.halo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--iris);
+  opacity: 0.18;
+  animation: halo 4.8s ease-in-out infinite;
+}
+@keyframes halo {
+  0%,
+  100% {
+    transform: scale(1.06);
+  }
+  50% {
+    transform: scale(1.32);
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Small shared pieces
    --------------------------------------------------------------------------- */
 
-@utility voice-gradient {
-  background-image: var(--voice-gradient);
-}
-
-@utility voice-text {
-  background-image: var(--voice-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 @utility safe-bottom {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-@utility tap {
-  min-height: 3rem;
-  min-width: 3rem;
-}
-
-/* Long-form reading (library articles, lesson text). */
+/* Long-form reading. */
 .prose-lmf {
-  max-width: 38rem;
+  max-width: 40rem;
 }
 .prose-lmf > * + * {
   margin-top: 1rem;
 }
-.prose-lmf h2 {
-  font-size: 1.375rem;
-  margin-top: 2rem;
-}
-.prose-lmf h3 {
-  font-size: 1.125rem;
-  margin-top: 1.5rem;
-}
-.prose-lmf ul,
-.prose-lmf ol {
-  padding-left: 1.25rem;
-}
 .prose-lmf ul {
   list-style: disc;
-}
-.prose-lmf ol {
-  list-style: decimal;
+  padding-left: 1.25rem;
 }
 .prose-lmf li + li {
   margin-top: 0.375rem;
 }
-.prose-lmf a {
-  color: var(--teal);
-  text-decoration: underline;
-}
-.prose-lmf strong {
-  font-weight: 650;
+.prose-lmf li::marker {
+  color: var(--iris);
 }
 
 /* Native dialog */
 dialog.lmf-dialog {
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 1.25rem;
+  border: 0;
+  border-radius: var(--radius-card);
   padding: 0;
-  width: min(34rem, calc(100vw - 2rem));
+  width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+  box-shadow: 0 32px 80px -16px rgb(9 7 26 / 0.5);
   margin: auto;
 }
+dialog.lmf-dialog[open] {
+  animation: rise 220ms ease-out both;
+}
 dialog.lmf-dialog::backdrop {
-  background: rgb(8 16 28 / 0.55);
+  background: rgb(9 7 26 / 0.6);
 }
 
-/* Range inputs get a comfortable touch height and our accent. */
 input[type="range"] {
-  accent-color: var(--teal);
+  accent-color: var(--iris);
   min-height: 2.75rem;
   width: 100%;
 }
 input[type="checkbox"],
 input[type="radio"] {
-  accent-color: var(--teal);
+  accent-color: var(--iris);
 }
 
-/* A gentle breathing pulse used only where motion carries meaning. */
-@keyframes lmf-breathe {
-  0%,
-  100% {
-    transform: scale(0.82);
-  }
-  50% {
-    transform: scale(1);
-  }
-}
-
-@keyframes lmf-fade-in {
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(6px);
   }
 }
-.fade-in {
-  animation: lmf-fade-in 220ms ease-out both;
+.rise {
+  animation: rise 260ms ease-out both;
 }
 
-/* Print: the "I stammer" card and listener guide should print cleanly. */
+/* Windows high-contrast mode drops backgrounds, so draw the dots as outlines. */
+@media (forced-colors: active) {
+  .stop,
+  .dot-fill {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -372,41 +411,4 @@ input[type="radio"] {
     background: #fff;
     color: #000;
   }
-}
-
-/* ---------------------------------------------------------------------------
-   Craft details
-   --------------------------------------------------------------------------- */
-
-/* A quiet entrance for each page; skipped when motion is reduced. */
-main > * {
-  animation: lmf-fade-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-button:not(:disabled),
-a[class*="rounded-control"] {
-  transition-property: background-color, border-color, color, transform, box-shadow;
-}
-button:not(:disabled):active {
-  transform: translateY(1px);
-}
-
-/* The one place the brand gradient appears at scale: a soft glow behind a panel. */
-.glow::before {
-  content: "";
-  position: absolute;
-  inset: -30% -20% auto auto;
-  width: 70%;
-  aspect-ratio: 1;
-  background: radial-gradient(closest-side, rgb(106 91 255 / 0.38), rgb(46 139 255 / 0.18) 55%, transparent 75%);
-  pointer-events: none;
-}
-
-.rule {
-  border-top: 1px solid var(--line);
-}
-
-/* Listening: a slow breath of light. Steady, never a waveform. */
-.breathe {
-  animation: lmf-breathe 3.6s ease-in-out infinite;
 }

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { applyRevocation, grant, revoke } from "./consent";
+import { isComplete } from "./daily";
 import { STORAGE_KEY, UI_PREFS_KEY, initialData, normalise, pruneExpired } from "./data";
 import type {
   AppData,
@@ -118,6 +119,7 @@ export interface AppStore {
   saveConversation: (snapshot: ConversationSnapshot | null) => void;
   finishRoleplay: (session: RoleplaySession) => void;
   rateRoleplay: (id: ID, ratings: SelfRatings, note?: string) => void;
+  deleteRoleplay: (id: ID) => void;
   deleteTranscripts: () => void;
   saveScene: (scene: CustomScenario, id?: ID) => ID;
   removeScene: (id: ID) => void;
@@ -295,6 +297,14 @@ export const useApp = create<AppStore>()(
               r.id === id ? { ...r, ratings, note: note ? tidy(note, 1000) : r.note } : r,
             ),
           })),
+        deleteRoleplay: (id) =>
+          mutate((d) => ({
+            ...d,
+            roleplays: d.roleplays.filter((r) => r.id !== id),
+            journeys: d.journeys.map((j) =>
+              j.rehearsalIds.includes(id) ? { ...j, rehearsalIds: j.rehearsalIds.filter((r) => r !== id) } : j,
+            ),
+          })),
         deleteTranscripts: () =>
           mutate((d) =>
             audit(
@@ -409,7 +419,11 @@ export const useApp = create<AppStore>()(
             if (existing.length !== length) {
               mutate((d) => ({
                 ...d,
-                daily: d.daily.map((s) => (s.id === existing.id ? { ...s, length } : s)),
+                daily: d.daily.map((s) =>
+                  s.id === existing.id
+                    ? { ...s, length, completedAt: isComplete(length, s.steps) ? (s.completedAt ?? nowIso()) : undefined }
+                    : s,
+                ),
               }));
             }
             return { ...existing, length };
@@ -430,8 +444,7 @@ export const useApp = create<AppStore>()(
             daily: d.daily.map((s) => {
               if (s.day !== today()) return s;
               const steps = { ...s.steps, [step]: status };
-              const finished = Object.values(steps).every((v) => v !== "todo");
-              return { ...s, steps, completedAt: finished ? (s.completedAt ?? nowIso()) : undefined };
+              return { ...s, steps, completedAt: isComplete(s.length, steps) ? (s.completedAt ?? nowIso()) : undefined };
             }),
           })),
         setDailyChoice: (patch) =>

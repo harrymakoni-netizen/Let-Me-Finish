@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Info, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { Stopped } from "@/components/brand";
 import { cx } from "@/lib/util";
 
 export function Card({
@@ -10,50 +11,59 @@ export function Card({
   ...rest
 }: { as?: "div" | "section" | "article" | "li" } & ComponentProps<"div">) {
   return (
-    <Tag
-      className={cx("rounded-card border border-line bg-surface p-5 sm:p-7", className)}
-      {...(rest as object)}
-    >
+    <Tag className={cx("rounded-card bg-surface p-5 sm:p-7", className)} {...(rest as object)}>
       {children}
     </Tag>
   );
 }
 
-/** A whole row that is one link: hairline-separated, no box, a quiet arrow. */
-export function LinkCard({
+/** A whole row that is one link. */
+export function LinkRow({
   href,
   title,
   detail,
-  icon,
   meta,
+  lead,
   className,
 }: {
   href: string;
   title: string;
   detail?: ReactNode;
-  icon?: ReactNode;
   meta?: ReactNode;
+  /** Something small to show before the text, such as a plan or an icon. */
+  lead?: ReactNode;
   className?: string;
 }) {
   return (
     <Link
       href={href}
       className={cx(
-        "group flex min-h-16 items-start gap-4 rounded-card border border-line bg-surface px-5 py-4",
-        "transition-[border-color,background-color,transform] duration-200 hover:border-ink hover:bg-surface sm:px-6 sm:py-5",
+        "group flex items-center gap-4 rounded-card bg-surface p-4 transition-shadow duration-200 hover:shadow-lift sm:gap-5 sm:p-5",
         className,
       )}
     >
-      {icon ? <span className="mt-1 shrink-0 text-teal">{icon}</span> : null}
-      <span className="min-w-0 flex-1">
-        <span className="block font-display text-xl font-medium leading-snug tracking-[-0.012em]">{title}</span>
+      {lead ? <span className="shrink-0 @max-2xs:hidden">{lead}</span> : null}
+      <span className="min-w-0 flex-1 wrap-anywhere">
+        <span className="block font-display text-lg font-semibold leading-snug">{title}</span>
         {detail ? <span className="mt-1 block text-[0.9375rem] leading-snug text-ink-soft">{detail}</span> : null}
-        {meta ? <span className="mt-2 block text-sm text-ink-faint">{meta}</span> : null}
+        {meta ? <span className="mt-1.5 block text-sm text-ink-faint">{meta}</span> : null}
       </span>
       <ArrowRight
         aria-hidden="true"
-        className="mt-1.5 size-5 shrink-0 text-ink-faint transition-transform duration-200 group-hover:translate-x-1 group-hover:text-ink"
+        className="size-5 shrink-0 text-ink-faint transition-transform duration-200 group-hover:translate-x-1 group-hover:text-iris"
       />
+    </Link>
+  );
+}
+
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-[0.9375rem] font-semibold text-ink-soft hover:text-ink"
+    >
+      <ArrowLeft aria-hidden="true" className="size-4" />
+      {children}
     </Link>
   );
 }
@@ -62,53 +72,62 @@ export function PageHeader({
   title,
   lead,
   back,
-  eyebrow,
   actions,
 }: {
   title: string;
   lead?: ReactNode;
   back?: { href: string; label: string };
-  eyebrow?: string;
   actions?: ReactNode;
 }) {
   return (
     <header className="mb-8 sm:mb-10">
       {back ? (
-        <Link
-          href={back.href}
-          className="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-[0.9375rem] font-semibold text-teal hover:bg-teal-wash"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          {back.label}
-        </Link>
+        <div className="-mt-3 mb-3">
+          <BackLink href={back.href}>{back.label}</BackLink>
+        </div>
       ) : null}
-      {eyebrow ? (
-        <p className="mb-2 text-sm font-semibold text-teal">{eyebrow}</p>
-      ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-[2.25rem] leading-[1.05] sm:text-5xl">{title}</h1>
-        {actions}
+      <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-[1fr_auto]">
+        <h1 className="min-w-0 max-w-[18ch] break-words text-[min(2.5rem,13vw)] sm:text-6xl">
+          <Stopped>{title}</Stopped>
+        </h1>
+        {lead ? <p className="max-w-[36rem] text-lg leading-relaxed text-ink-soft sm:col-start-1">{lead}</p> : null}
+        {actions ? <div className="mt-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:self-end">{actions}</div> : null}
       </div>
-      {lead ? <p className="mt-4 max-w-[34rem] text-lg leading-relaxed text-ink-soft sm:text-xl">{lead}</p> : null}
     </header>
   );
 }
 
-export function SectionTitle({ children, id, className }: { children: ReactNode; id?: string; className?: string }) {
+export function SectionTitle({
+  children,
+  id,
+  detail,
+  action,
+}: {
+  children: ReactNode;
+  id?: string;
+  detail?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
-    <h2 id={id} className={cx("text-[1.625rem]", className)}>
-      {children}
-    </h2>
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div>
+        <h2 id={id} className="text-2xl">
+          {children}
+        </h2>
+        {detail ? <p className="mt-1 max-w-prose text-ink-soft">{detail}</p> : null}
+      </div>
+      {action}
+    </div>
   );
 }
 
 type Tone = "info" | "note" | "warn" | "danger";
 
 const toneClass: Record<Tone, string> = {
-  info: "border-teal/40 bg-teal-wash",
-  note: "border-line bg-sunk",
-  warn: "border-warn/40 bg-warn-wash",
-  danger: "border-danger/40 bg-danger-wash",
+  info: "bg-iris-wash",
+  note: "bg-sunk",
+  warn: "bg-warn-wash",
+  danger: "bg-danger-wash",
 };
 
 export function Callout({
@@ -126,48 +145,74 @@ export function Callout({
   className?: string;
   role?: "status" | "alert" | "note";
 }) {
-  const defaultIcon =
-    tone === "warn" || tone === "danger" ? (
-      <TriangleAlert aria-hidden="true" className="size-5" />
-    ) : (
-      <Info aria-hidden="true" className="size-5" />
-    );
+  const Icon = tone === "warn" || tone === "danger" ? TriangleAlert : Info;
   return (
-    <div role={role} className={cx("flex gap-3 rounded-card border p-4", toneClass[tone], className)}>
-      <span className="mt-0.5 shrink-0 text-ink-soft">{icon ?? defaultIcon}</span>
+    <div role={role} className={cx("flex gap-3 rounded-field p-4 sm:px-5", toneClass[tone], className)}>
+      <span className={cx("mt-0.5 shrink-0", tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-iris")}>
+        {icon ?? <Icon aria-hidden="true" className="size-5" />}
+      </span>
       <div className="min-w-0 space-y-1.5 text-[0.9375rem] leading-relaxed">
-        {title ? <p className="font-semibold text-base">{title}</p> : null}
+        {title ? <p className="text-base font-semibold">{title}</p> : null}
         {children}
       </div>
     </div>
   );
 }
 
-/** "Step 2 of 6" with a bar. The text carries the meaning; the bar is decoration. */
-export function StepProgress({ current, total, label }: { current: number; total: number; label?: string }) {
-  const pct = Math.round((current / total) * 100);
+/**
+ * A line with a stop for each stage. The solid dot is where you are; stages
+ * behind you are filled in, stages ahead are hollow.
+ */
+export function Track({ stages, current, className }: { stages: readonly string[]; current: number; className?: string }) {
   return (
-    <div>
-      <p className="text-sm font-semibold text-ink-soft">
-        Step {current} of {total}
-        {label ? <span className="font-normal"> · {label}</span> : null}
-      </p>
-      <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunk">
-        <div className="h-full rounded-full bg-teal transition-[width] duration-300" style={{ width: `${pct}%` }} />
-      </div>
+    <div className={cx("@container", className)}>
+      <ol className="flex">
+        {stages.map((stage, i) => {
+          const state = i < current ? "past" : i === current ? "here" : "ahead";
+          return (
+            <li key={stage} aria-current={state === "here" ? "step" : undefined} className="relative min-w-0 flex-1 last:flex-none">
+              {i < stages.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className={cx("absolute left-3 right-0 top-[0.6875rem] h-0.5", state === "past" ? "bg-iris" : "bg-line")}
+                />
+              ) : null}
+              <span aria-hidden="true" className="relative flex size-6 items-center justify-center">
+                <span
+                  className={cx(
+                    "rounded-full",
+                    state === "here" && "size-6 bg-iris",
+                    state === "past" && "size-3 bg-iris",
+                    state === "ahead" && "size-3.5 border-2 border-line-strong bg-ground",
+                  )}
+                />
+              </span>
+              <span
+                className={cx(
+                  "mt-1.5 block pr-2 text-sm leading-tight",
+                  // Where there is no room for every name, only the current one shows.
+                  state === "here" ? "font-semibold text-ink" : "text-ink-faint @max-2xs:sr-only",
+                )}
+              >
+                {stage}
+                <span className="sr-only">{state === "past" ? " (behind you)" : state === "here" ? " (you are here)" : ""}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
 
-export function Tag({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "teal" | "violet" | "warn" }) {
+export function Tag({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "iris" | "warn" }) {
   const tones = {
     plain: "bg-sunk text-ink-soft",
-    teal: "bg-teal-wash text-ink",
-    violet: "bg-violet-wash text-ink",
+    iris: "bg-iris-wash text-ink",
     warn: "bg-warn-wash text-warn",
   };
   return (
-    <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold", tones[tone])}>
+    <span className={cx("inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold", tones[tone])}>
       {children}
     </span>
   );
@@ -175,10 +220,10 @@ export function Tag({ children, tone = "plain" }: { children: ReactNode; tone?: 
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-card border border-dashed border-line-strong bg-surface/60 p-6 text-center">
+    <div className="rounded-card border-2 border-dashed border-line px-6 py-10 sm:px-10">
       <p className="font-display text-xl font-semibold">{title}</p>
-      {children ? <div className="mx-auto mt-2 max-w-prose text-ink-soft">{children}</div> : null}
-      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
+      {children ? <div className="mt-2 max-w-prose text-ink-soft">{children}</div> : null}
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }

@@ -12,9 +12,10 @@ const body = localFont({
 });
 
 const display = localFont({
-  src: "./fonts/fraunces-latin-opsz-normal.woff2",
+  src: "./fonts/mona-sans-latin-wdth-normal.woff2",
   variable: "--font-display-face",
-  weight: "100 900",
+  weight: "200 900",
+  declarations: [{ prop: "font-stretch", value: "75% 125%" }],
   display: "swap",
 });
 
@@ -51,8 +52,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f7f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1828" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f3fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0b1e" },
   ],
 };
 

@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { ASIDE_PREFIX } from "@/lib/conversation/machine";
 import { CONTRACT, SCENE_CUE, sceneNotes } from "@/lib/conversation/prompt";
 import { CRISIS_REPLY, DECLINED_REPLY, NEUTRAL_LINE, suggestsCrisis } from "@/lib/safety/screen";
-import { FixedWindowLimiter, RecentKeys, clientKey, envInt } from "@/lib/server/limits";
+import { FixedWindowLimiter, RecentKeys, clientKey, envInt, isCrossSite, readJson } from "@/lib/server/limits";
 import { estimateCostUsd, logEvent } from "@/lib/server/log";
 import {
   LIMITS,
@@ -62,16 +62,15 @@ export async function POST(request: Request, ctx: RouteContext<"/api/v1/roleplay
   }
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return json(400, { code: "bad_request", message: "Invalid session id." });
 
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (length > LIMITS.maxBodyBytes) return json(413, { code: "too_large", message: "Request is too large." });
+  if (isCrossSite(request.headers)) return json(403, { code: "forbidden", message: "This can only be used from the app." });
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json(400, { code: "bad_request", message: "Body must be JSON." });
+  const read = await readJson(request, LIMITS.maxBodyBytes);
+  if (!read.ok) {
+    return read.reason === "too_large"
+      ? json(413, { code: "too_large", message: "Request is too large." })
+      : json(400, { code: "bad_request", message: "Body must be JSON." });
   }
-  const parsed = parseTurnRequest(body);
+  const parsed = parseTurnRequest(read.value);
   if ("error" in parsed) return json(400, { code: "bad_request", message: parsed.error });
 
   const userTurns = parsed.messages.filter((m) => m.role === "user").length;

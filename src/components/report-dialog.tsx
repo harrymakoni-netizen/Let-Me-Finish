@@ -96,11 +96,11 @@ export function ReportDialog({
     >
       {done ? (
         <div role="status" className="space-y-3">
-          <p className="font-display text-xl font-semibold">Thank you — that helps make this safer.</p>
+          <p className="font-display text-xl font-semibold">Thank you. That helps make this safer.</p>
           <p className="text-ink-soft">
             {status === "sent"
               ? "Your report has been sent to the team."
-              : "Your report is saved on this device. It couldn’t be delivered just now — this copy of the app may not have a reporting inbox set up yet, or you may be offline."}
+              : "Your report is saved on this device. It couldn’t be delivered just now: this copy of the app may not have a reporting inbox set up yet, or you may be offline."}
           </p>
         </div>
       ) : (
@@ -121,7 +121,7 @@ export function ReportDialog({
             rows={4}
           />
           {context ? (
-            <div className="rounded-control border border-line bg-sunk p-3">
+            <div className="rounded-field bg-sunk p-4">
               <label className="flex min-h-11 items-center gap-3 font-semibold">
                 <input
                   type="checkbox"
@@ -136,7 +136,7 @@ export function ReportDialog({
           ) : null}
           <Callout tone="note">
             <p>
-              Only what you write here is sent. This isn’t a monitored emergency service — if you need help now, the
+              Only what you write here is sent. This isn’t a monitored emergency service. If you need help now, the
               Support page lists people you can call.
             </p>
           </Callout>

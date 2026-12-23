@@ -15,7 +15,7 @@ export function suggestNextSteps(j: Journey): Suggestion[] {
   if (outcome === "partly" || (avoid !== undefined && avoid >= 4)) out.push({ kind: "smaller", label: "Try a smaller version first", detail: "A shorter or easier version of the same thing.", href: "/journeys" });
   out.push({ kind: "repeat", label: "Do the same again", detail: "Repetition in real life is how it gets familiar.", href: "/journeys" });
   out.push({ kind: "rehearse", label: "Rehearse something different", detail: "A different scene, just for practice.", href: "/talk" });
-  out.push({ kind: "module", label: "Read something in the Library", detail: "Optional.", href: "/library" });
+  out.push({ kind: "module", label: "Read something in the Library", detail: "Optional.", href: "/practice?view=library" });
   out.push({ kind: "rest", label: "Rest for now", detail: "Stepping back is a valid choice." });
   return out;
 }

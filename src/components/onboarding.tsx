@@ -1,58 +1,88 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CONSENTS } from "@/lib/consent";
-import { EXPERIENCE_OPTIONS, GOAL_OPTIONS, REGION_OPTIONS, SITUATION_OPTIONS } from "@/lib/content/options";
 import { guessLocaleDefaults } from "@/lib/data";
-import { useApp, useData, useHydrated, useTx } from "@/lib/hooks";
+import { useApp, useHydrated, useTx } from "@/lib/hooks";
+import { Stopped } from "./brand";
+import {
+  ExperiencesField,
+  GoalsField,
+  LengthField,
+  ModeField,
+  NameField,
+  RegionField,
+  SituationsField,
+  TermField,
+} from "./profile-fields";
 import { Button } from "./ui/button";
-import { ChoiceCards, ChoiceChips, Segmented, Select } from "./ui/form";
-import { StepProgress } from "./ui/layout";
+import { Track } from "./ui/layout";
 
-const STEPS = ["You and this app", "Your goals", "Your speech", "Ready"] as const;
+const STEPS = ["Before we begin", "What you want", "About you", "Ready"] as const;
 
 export function Onboarding() {
   const router = useRouter();
   const hydrated = useHydrated();
   const store = useApp();
-  const profile = useData((d) => d.profile);
   const tx = useTx();
   const [step, setStep] = useState(0);
   const [adult, setAdult] = useState(false);
   const [agree, setAgree] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
 
-  if (!hydrated) return <p className="text-ink-soft">Loading…</p>;
-  const next = () => setStep((s) => s + 1);
-  const back = () => setStep((s) => Math.max(0, s - 1));
+  // Each step is a new page to a screen reader: start at its heading.
+  useEffect(() => {
+    if (!moved.current) return;
+    window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, [step]);
 
-  const finish = () => {
-    store.completeOnboarding();
-    router.push("/home");
+  if (!hydrated)
+    return (
+      <p role="status" className="text-ink-soft">
+        Getting things ready…
+      </p>
+    );
+
+  const go = (to: number) => {
+    moved.current = true;
+    setStep(to);
   };
+  const leaveFor = (href: string) => {
+    store.completeOnboarding();
+    router.push(href);
+  };
+  const title = (text: string, lead: string) => (
+    <div>
+      <h1 ref={heading} tabIndex={-1} className="text-[min(2.5rem,13vw)] outline-none sm:text-6xl">
+        <Stopped>{text}</Stopped>
+      </h1>
+      <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft">{lead}</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      <StepProgress current={step + 1} total={STEPS.length} label={STEPS[step]} />
+    <div className="mx-auto max-w-3xl">
+      <Track stages={STEPS} current={step} className="mb-10 max-sm:[&_li>span:last-child]:sr-only" />
+
       {step === 0 ? (
-        <section className="space-y-5" aria-labelledby="s0">
-          <h1 id="s0" className="text-[2.5rem] leading-[1.02] sm:text-5xl">Before we begin.</h1>
-          <p className="max-w-lg text-lg leading-relaxed text-ink-soft">
-            Two quick things. There’s no voice sample, and nothing here is timed.
-          </p>
+        <section className="space-y-8">
+          {title("Before we begin", "Two quick things. There’s no voice sample, and nothing here is timed.")}
           <div className="space-y-3">
             <CheckRow checked={adult} onChange={setAdult}>
               I’m 18 or over.
             </CheckRow>
             <CheckRow checked={agree} onChange={setAgree}>
-              I understand Let Me Finish is a practice companion — not a medical service, a diagnosis or a treatment.
+              I understand Let Me Finish is a practice companion. It isn’t a medical service, a diagnosis or a treatment.
             </CheckRow>
           </div>
-          <details className="group">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal underline underline-offset-4">
+          <details>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-iris">
               What happens to my information
             </summary>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.9375rem] text-ink-soft">
+            <ul className="mt-1 max-w-xl list-disc space-y-1.5 pl-5 text-ink-soft">
               {CONSENTS.core.details.map((d) => (
                 <li key={d}>{tx(d)}</li>
               ))}
@@ -63,51 +93,52 @@ export function Onboarding() {
             size="lg"
             disabled={!adult || !agree}
             onClick={() => {
+              // Only guess once: coming back to this step must not undo their choices.
+              if (!store.data.ageConfirmedAt) store.updateProfile(guessLocaleDefaults(navigator.language));
               store.confirmAge();
               store.setConsent("core", true);
-              const g = guessLocaleDefaults(navigator.language);
-              store.updateProfile({ term: g.term, region: g.region });
-              next();
+              go(1);
             }}
           >
             Continue
           </Button>
         </section>
       ) : null}
+
       {step === 1 ? (
-        <section className="space-y-6">
-          <ChoiceChips legend="What would you like from this?" hint="Pick any, or none. You can change this later."
-            options={GOAL_OPTIONS.map((o) => ({ ...o, label: tx(o.label) }))} value={profile.goalIds}
-            onChange={(goalIds) => store.updateProfile({ goalIds })} columns />
-          <ChoiceChips legend="Which situations matter most?" options={SITUATION_OPTIONS} value={profile.situationIds}
-            onChange={(situationIds) => store.updateProfile({ situationIds })} />
-          <Nav onBack={back} onNext={next} skip />
+        <section className="space-y-10">
+          {title("What you want", "This shapes what you see first. Skip anything, and change it later in Settings.")}
+          <GoalsField />
+          <SituationsField />
+          <Buttons onBack={() => go(0)} onNext={() => go(2)} />
         </section>
       ) : null}
+
       {step === 2 ? (
-        <section className="space-y-6">
-          <Segmented legend="Which word do you use?" options={[{ id: "stammer", label: "Stammer" }, { id: "stutter", label: "Stutter" }]}
-            value={profile.term} onChange={(term) => store.updateProfile({ term })} />
-          <ChoiceChips legend={tx("What is it like for you?")} hint="Optional. Nothing here is a diagnosis."
-            options={EXPERIENCE_OPTIONS} value={profile.experienceIds} onChange={(experienceIds) => store.updateProfile({ experienceIds })} columns />
-          <ChoiceCards legend="Speak or type?" layout="row" options={[{ id: "text", label: "Type" }, { id: "voice", label: "Speak" }]}
-            value={profile.mode} onChange={(mode) => store.updateProfile({ mode })} />
-          <ChoiceCards legend="Session length" layout="row" options={[{ id: "standard", label: "15–20 min" }, { id: "short", label: "Short, 5–10 min" }]}
-            value={profile.sessionLength} onChange={(sessionLength) => store.updateProfile({ sessionLength })} />
-          <Select label="Where are you? (for support numbers)" value={profile.region}
-            onChange={(e) => store.updateProfile({ region: e.target.value as typeof profile.region })}>
-            {REGION_OPTIONS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-          </Select>
-          <Nav onBack={back} onNext={next} skip />
+        <section className="space-y-10">
+          {title("About you", "It all stays on this device. Leave anything blank.")}
+          <div className="grid grid-cols-1 items-end gap-6 md:grid-cols-2">
+            <NameField />
+            <RegionField />
+          </div>
+          <TermField />
+          <ExperiencesField />
+          <ModeField />
+          <LengthField />
+          <Buttons onBack={() => go(1)} onNext={() => go(3)} />
         </section>
       ) : null}
+
       {step === 3 ? (
-        <section className="space-y-5">
-          <h1 className="text-3xl">You’re set</h1>
-          <p className="text-lg text-ink-soft">Try a ninety-second first hello — nothing is measured or kept — or go straight to Home.</p>
-          <div className="flex flex-wrap gap-3">
-            <Button size="lg" onClick={() => { store.completeOnboarding(); router.push("/talk/session?scenario=first-hello"); }}>Try a first hello</Button>
-            <Button size="lg" variant="secondary" onClick={finish}>Go to Home</Button>
+        <section className="space-y-8">
+          {title("You’re set", "Try a first hello. It takes about ninety seconds, and nothing is measured or scored. Or look around first.")}
+          <div className="flex flex-wrap gap-2">
+            <Button size="lg" onClick={() => leaveFor("/talk/session?scenario=first-hello")}>
+              Try a first hello
+            </Button>
+            <Button size="lg" variant="secondary" onClick={() => leaveFor("/home")}>
+              Look around first
+            </Button>
           </div>
         </section>
       ) : null}
@@ -115,20 +146,24 @@ export function Onboarding() {
   );
 }
 
-function Nav({ onBack, onNext, skip }: { onBack: () => void; onNext: () => void; skip?: boolean }) {
+function Buttons({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {
   return (
-    <div className="flex flex-wrap gap-3">
-      <Button variant="secondary" size="lg" onClick={onBack}>Back</Button>
-      <Button size="lg" onClick={onNext}>{skip ? "Continue" : "Next"}</Button>
+    <div className="flex flex-wrap gap-2">
+      <Button size="lg" onClick={onNext}>
+        Continue
+      </Button>
+      <Button variant="quiet" size="lg" onClick={onBack}>
+        Back
+      </Button>
     </div>
   );
 }
 
-function CheckRow({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+function CheckRow({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
     <label
-      className={`flex min-h-16 cursor-pointer items-start gap-4 rounded-card border px-5 py-4 text-[1.0625rem] leading-snug transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus ${
-        checked ? "border-ink bg-surface" : "border-line-strong hover:border-ink"
+      className={`flex min-h-16 cursor-pointer items-start gap-4 rounded-field border bg-surface px-5 py-5 text-lg leading-snug transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus ${
+        checked ? "border-iris" : "border-line-strong hover:border-ink"
       }`}
     >
       <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />

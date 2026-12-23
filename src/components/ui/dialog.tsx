@@ -51,17 +51,20 @@ export function Dialog({
     >
       {open ? (
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-          <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
-            <h2 id={titleId} className="text-xl">
+          <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-5 sm:px-7 sm:pt-6">
+            <h2 id={titleId} className="text-2xl">
               {title}
             </h2>
-            <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1.5">
+            <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-2">
               <X aria-hidden="true" className="size-5" />
             </IconButton>
           </div>
-          <div className="overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+          {/* Focusable so a keyboard can scroll long content. */}
+          <div tabIndex={0} role="group" aria-label={title} className="overflow-y-auto px-5 pb-6 pt-2 sm:px-7">
+            {children}
+          </div>
           {footer ? (
-            <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4 sm:px-6">{footer}</div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4 sm:px-7">{footer}</div>
           ) : null}
         </div>
       ) : null}

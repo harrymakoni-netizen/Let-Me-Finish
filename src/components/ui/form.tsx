@@ -4,9 +4,9 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import type { Rating } from "@/lib/types";
 import { cx } from "@/lib/util";
 
-const inputClass =
-  "w-full rounded-control border border-line-strong bg-surface px-4 py-3 text-ink " +
-  "placeholder:text-ink-faint min-h-12";
+export const inputClass =
+  "w-full rounded-field border border-line-strong bg-surface px-4 py-3 text-ink " +
+  "placeholder:text-ink-faint min-h-13 transition-colors hover:border-ink aria-invalid:border-danger";
 
 export function Field({
   label,
@@ -115,7 +115,7 @@ export function ChoiceChips({
     onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
   return (
     <fieldset aria-describedby={hint ? hintId : undefined}>
-      <legend className="font-display text-xl font-semibold">{legend}</legend>
+      <legend className="font-display text-xl font-semibold leading-snug">{legend}</legend>
       {hint ? (
         <p id={hintId} className="mt-1 text-[0.9375rem] text-ink-soft">
           {hint}
@@ -128,11 +128,11 @@ export function ChoiceChips({
             <label
               key={o.id}
               className={cx(
-                "relative flex min-h-12 cursor-pointer items-center gap-3 rounded-control border px-4 py-2.5",
+                "relative flex min-h-12 cursor-pointer items-center gap-3 rounded-field border px-4 py-2.5",
                 "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
                 checked
-                  ? "border-teal bg-teal-wash text-ink"
-                  : "border-line-strong bg-surface text-ink hover:bg-sunk",
+                  ? "border-iris bg-iris-wash text-ink"
+                  : "border-line-strong bg-surface text-ink hover:border-ink",
               )}
             >
               <input
@@ -179,7 +179,7 @@ export function ChoiceCards<T extends string>({
   const hintId = useId();
   return (
     <fieldset aria-describedby={hint ? hintId : undefined}>
-      <legend className={legendClassName ?? "font-display text-xl font-semibold"}>{legend}</legend>
+      <legend className={legendClassName ?? "font-display text-xl font-semibold leading-snug"}>{legend}</legend>
       {hint ? (
         <p id={hintId} className="mt-1 text-[0.9375rem] text-ink-soft">
           {hint}
@@ -192,9 +192,9 @@ export function ChoiceCards<T extends string>({
             <label
               key={o.id}
               className={cx(
-                "relative flex min-h-12 cursor-pointer items-start gap-3 rounded-control border px-4 py-3",
+                "relative flex min-h-12 cursor-pointer items-start gap-3 rounded-field border px-4 py-3",
                 "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
-                checked ? "border-teal bg-teal-wash" : "border-line-strong bg-surface hover:bg-sunk",
+                checked ? "border-iris bg-iris-wash" : "border-line-strong bg-surface hover:border-ink",
               )}
             >
               <input
@@ -204,7 +204,7 @@ export function ChoiceCards<T extends string>({
                 checked={checked}
                 onChange={() => onChange(o.id)}
               />
-              {o.icon ? <span className="mt-0.5 text-teal">{o.icon}</span> : null}
+              {o.icon ? <span className="mt-0.5 text-iris">{o.icon}</span> : null}
               <span>
                 <span className="block font-semibold leading-snug">{o.label}</span>
                 {o.detail ? (
@@ -239,46 +239,48 @@ export function RatingScale({
   const name = useId();
   const scale: Rating[] = [1, 2, 3, 4, 5];
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="font-semibold">{legend}</legend>
-      <div className="mt-2 flex items-center gap-1.5 sm:gap-2">
-        {scale.map((n) => {
-          const checked = value === n;
-          const end = n === 1 ? `, ${low}` : n === 5 ? `, ${high}` : "";
-          return (
-            <label
-              key={n}
-              className={cx(
-                "flex size-12 cursor-pointer items-center justify-center rounded-full border text-lg font-semibold",
-                "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
-                checked
-                  ? "border-teal bg-teal text-on-teal"
-                  : "border-line-strong bg-surface text-ink hover:bg-sunk",
-              )}
-            >
-              <input
-                type="radio"
-                name={name}
-                className="sr-only"
-                checked={checked}
-                onChange={() => onChange(n)}
-                aria-label={`${n} out of 5${end}`}
-              />
-              <span aria-hidden="true">{n}</span>
-            </label>
-          );
-        })}
+      <div className="mt-2 flex flex-wrap items-center gap-x-1.5">
+        <div className="flex w-full max-w-[17rem] gap-2">
+          {scale.map((n) => {
+            const checked = value === n;
+            const end = n === 1 ? `, ${low}` : n === 5 ? `, ${high}` : "";
+            return (
+              <label
+                key={n}
+                className={cx(
+                  "flex aspect-square min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full border text-lg font-semibold",
+                  "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
+                  checked
+                    ? "border-iris bg-iris text-on-iris"
+                    : "border-line-strong bg-surface text-ink hover:border-ink",
+                )}
+              >
+                <input
+                  type="radio"
+                  name={name}
+                  className="sr-only"
+                  checked={checked}
+                  onChange={() => onChange(n)}
+                  aria-label={`${n} out of 5${end}`}
+                />
+                <span aria-hidden="true">{n}</span>
+              </label>
+            );
+          })}
+        </div>
         {value !== undefined ? (
           <button
             type="button"
-            className="ml-1 min-h-11 rounded-control px-2 text-[0.9375rem] text-ink-soft underline underline-offset-4 hover:text-ink"
+            className="min-h-11 rounded-lg px-2 text-[0.9375rem] text-ink-soft underline underline-offset-4 hover:text-ink"
             onClick={() => onChange(undefined)}
           >
             Clear
           </button>
         ) : null}
       </div>
-      <div className="mt-1.5 flex max-w-[17.5rem] justify-between text-sm text-ink-soft" aria-hidden="true">
+      <div className="mt-1.5 flex max-w-[17rem] justify-between text-sm text-ink-soft" aria-hidden="true">
         <span>{low}</span>
         <span>{high}</span>
       </div>
@@ -331,14 +333,14 @@ export function Toggle({
             "pointer-events-none absolute inset-0 rounded-full border transition-colors",
             "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-focus",
             "peer-disabled:opacity-50",
-            checked ? "border-teal bg-teal" : "border-line-strong bg-sunk",
+            checked ? "border-iris bg-iris" : "border-line-strong bg-sunk",
           )}
         />
         <span
           aria-hidden="true"
           className={cx(
             "pointer-events-none absolute top-1 size-6 rounded-full transition-transform",
-            checked ? "translate-x-7 bg-on-teal" : "translate-x-1 bg-line-strong",
+            checked ? "translate-x-7 bg-on-iris" : "translate-x-1 bg-line-strong",
           )}
         />
       </span>
@@ -366,7 +368,7 @@ export function Segmented<T extends string>({
       <legend className={hideLegend ? "sr-only" : "font-semibold"}>{legend}</legend>
       <div
         className={cx(
-          "inline-flex flex-wrap gap-1 rounded-control border border-line-strong bg-sunk p-1",
+          "inline-flex flex-wrap gap-1 rounded-[1.625rem] border border-line-strong bg-surface p-1",
           !hideLegend && "mt-2",
         )}
       >
@@ -376,9 +378,9 @@ export function Segmented<T extends string>({
             <label
               key={o.id}
               className={cx(
-                "flex min-h-11 cursor-pointer items-center rounded-[0.55rem] px-4 text-[0.9375rem] font-semibold",
+                "flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[0.9375rem] font-semibold",
                 "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-                checked ? "bg-surface text-ink shadow-card" : "text-ink-soft hover:text-ink",
+                checked ? "bg-iris text-on-iris" : "text-ink-soft hover:bg-sunk hover:text-ink",
               )}
             >
               <input

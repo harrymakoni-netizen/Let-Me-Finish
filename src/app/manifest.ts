@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
-    background_color: "#0b1828",
-    theme_color: "#0b1828",
+    background_color: "#0d0b1e",
+    theme_color: "#0d0b1e",
     lang: "en-GB",
     categories: ["health", "education", "lifestyle"],
     icons: [
@@ -23,7 +23,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Start a conversation", short_name: "Talk", url: "/talk" },
-      { name: "Today's practice", short_name: "Today", url: "/today" },
+      { name: "Today", short_name: "Today", url: "/home" },
       { name: "Support", short_name: "Support", url: "/support" },
     ],
   };

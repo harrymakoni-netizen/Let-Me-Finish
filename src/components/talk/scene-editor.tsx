@@ -50,14 +50,14 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
   };
 
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         title={id ? "Edit your scene" : "Write your own scene"}
         lead="Describe a conversation you actually have coming up. The more it sounds like the real thing, the more useful the rehearsal."
         back={{ href: "/talk", label: "Talk" }}
       />
       <form
-        className="space-y-6"
+        className="space-y-7 rounded-card bg-surface p-5 sm:p-9"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -125,7 +125,7 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
         <Callout tone="note">
           <p>
             Your scene is saved on this device. If you use the AI partner, this description is sent with the
-            conversation so it can play the part — so leave out anything private, like full names or account numbers.
+            conversation so it can play the part. Leave out anything private, like full names or account numbers.
           </p>
         </Callout>
         <div className="flex flex-wrap gap-3">

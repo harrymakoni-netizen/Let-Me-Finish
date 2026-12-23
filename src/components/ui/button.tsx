@@ -2,31 +2,29 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/util";
 
-type Variant = "primary" | "accent" | "light" | "secondary" | "quiet" | "danger";
-type Size = "sm" | "md" | "lg" | "xl";
+type Variant = "primary" | "secondary" | "quiet" | "night" | "danger";
+type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-control font-semibold text-center tracking-[-0.005em] select-none " +
-  "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 " +
-  "aria-disabled:cursor-not-allowed aria-disabled:opacity-55";
+  "inline-flex items-center justify-center gap-2 rounded-full font-semibold text-center select-none " +
+  "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 " +
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
 const sizes: Record<Size, string> = {
-  sm: "min-h-11 px-3.5 text-[0.9375rem]",
-  md: "min-h-12 px-5 text-base",
-  lg: "min-h-14 px-6 text-lg",
-  xl: "min-h-[4.75rem] px-8 text-xl",
+  sm: "min-h-11 px-4 py-1.5 text-[0.9375rem]",
+  md: "min-h-12 px-5 py-2 text-base",
+  lg: "min-h-14 px-7 py-2.5 text-lg",
 };
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-paper hover:bg-teal-deep hover:text-on-teal",
-  accent: "bg-teal text-on-teal hover:bg-teal-deep",
-  light: "bg-on-panel text-panel hover:bg-white",
-  secondary: "bg-transparent text-ink border border-line-strong hover:bg-sunk",
-  quiet: "text-teal hover:bg-teal-wash underline-offset-4 hover:underline",
+  primary: "bg-iris text-on-iris hover:bg-iris-deep",
+  secondary: "border border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunk",
+  quiet: "text-iris hover:bg-iris-wash",
+  night: "bg-on-night text-night hover:bg-white",
   danger: "bg-danger text-on-danger hover:bg-danger-deep",
 };
 
-export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
+function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
   return cx(base, sizes[size], variants[variant], extra);
 }
 
@@ -77,7 +75,7 @@ export function ButtonLink({
   );
 }
 
-/** A square button that shows only an icon. `label` is required for screen readers. */
+/** A round button that shows only an icon. `label` is required for screen readers. */
 export function IconButton({
   label,
   className,
@@ -91,13 +89,28 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        "inline-flex size-12 items-center justify-center rounded-control text-ink-soft",
-        "hover:bg-sunk hover:text-ink transition-colors disabled:opacity-50",
+        "inline-flex size-12 shrink-0 items-center justify-center rounded-full text-ink-soft",
+        "transition-colors hover:bg-sunk hover:text-ink disabled:opacity-50",
         className,
       )}
       {...rest}
     >
       {children}
     </button>
+  );
+}
+
+/** "Clear", "Report", "Edit": small text actions with a full-size touch target. */
+export function TextButton({ className, type = "button", ...rest }: ComponentProps<"button">) {
+  return (
+    <button
+      type={type}
+      className={cx(
+        "inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[0.9375rem] font-semibold text-iris",
+        "underline decoration-transparent underline-offset-4 hover:decoration-current",
+        className,
+      )}
+      {...rest}
+    />
   );
 }

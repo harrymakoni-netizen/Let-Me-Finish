@@ -1,4 +1,4 @@
-import { FixedWindowLimiter, clientKey } from "@/lib/server/limits";
+import { FixedWindowLimiter, clientKey, isCrossSite, readJson } from "@/lib/server/limits";
 import { logEvent } from "@/lib/server/log";
 
 /**
@@ -13,18 +13,15 @@ const KINDS = ["partner_reply", "content", "safety", "bug", "other"] as const;
 const limiter = new FixedWindowLimiter(10, 60 * 60_000);
 
 export async function POST(request: Request) {
+  if (isCrossSite(request.headers)) return Response.json({ code: "forbidden" }, { status: 403 });
   const wait = limiter.hit(clientKey(request.headers));
   if (wait > 0) {
     return Response.json({ code: "rate_limited" }, { status: 429, headers: { "Retry-After": String(wait) } });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ code: "bad_request" }, { status: 400 });
-  }
-  const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const read = await readJson(request, 16_000);
+  if (!read.ok) return Response.json({ code: "bad_request" }, { status: read.reason === "too_large" ? 413 : 400 });
+  const b = (typeof read.value === "object" && read.value !== null ? read.value : {}) as Record<string, unknown>;
   const kind = KINDS.find((k) => k === b.kind);
   const detail = typeof b.detail === "string" ? b.detail.trim().slice(0, 2000) : "";
   const context = typeof b.context === "string" ? b.context.trim().slice(0, 1000) : "";

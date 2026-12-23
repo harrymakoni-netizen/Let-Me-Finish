@@ -85,6 +85,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Today now lives on the home page, and the Library is part of Practice.
+  async redirects() {
+    return [
+      { source: "/today", destination: "/home", permanent: false },
+      { source: "/library", destination: "/practice?view=library", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
