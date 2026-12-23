@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { MODULES, getModule, searchModules, type Module } from "@/lib/content/modules";
-import { useApp, useData, useStopwatch, useTx } from "@/lib/hooks";
+import { useApp, useData, useLanding, useStopwatch, useTx } from "@/lib/hooks";
 import { cx, formatDuration } from "@/lib/util";
-import { Stopped } from "../brand";
+import { Mark } from "../brand";
 import { Button, ButtonLink, TextButton } from "../ui/button";
 import { Segmented, inputClass } from "../ui/form";
-import { BackLink, Callout, Card, EmptyState, LinkRow, PageHeader, Tag } from "../ui/layout";
+import { BackLink, Band, Callout, EmptyState, LinkRow, NotHere, PageHeader, Tag, titleClass } from "../ui/layout";
 
 const KIND: Record<Module["kind"], string> = {
   technique: "Technique",
@@ -63,14 +63,17 @@ export function PracticeScreen() {
             <label htmlFor={searchId} className="sr-only">
               Search the library
             </label>
-            <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-faint" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-faint"
+            />
             <input
               id={searchId}
               type="search"
               placeholder="Search the library"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className={cx(inputClass, "rounded-full pl-12")}
+              className={cx(inputClass, "pl-12")}
             />
           </div>
         ) : null}
@@ -95,19 +98,19 @@ export function PracticeScreen() {
             <li key={m.id}>
               <Link
                 href={`/practice/view?id=${m.id}${daily}`}
-                className="group flex h-full flex-col rounded-card bg-surface p-5 transition-shadow duration-200 hover:shadow-lift sm:p-6"
+                className="flex h-full flex-col rounded-card bg-surface p-5 transition-colors duration-200 hover:bg-sea-wash sm:p-7"
               >
                 <span className="flex items-center justify-between text-sm text-ink-soft">
                   <span>
                     {KIND[m.kind]}, {m.minutes} min
                   </span>
                   {saved.includes(m.id) ? (
-                    <span className="inline-flex items-center gap-1 text-iris">
+                    <span className="inline-flex items-center gap-1 text-sea">
                       <BookmarkCheck aria-hidden="true" className="size-4" /> Saved
                     </span>
                   ) : null}
                 </span>
-                <span className="mt-3 block font-display text-xl font-semibold leading-snug">{tx(m.title)}</span>
+                <span className="mt-3 block font-display text-[1.375rem] font-semibold leading-snug">{tx(m.title)}</span>
                 <span className="mt-2 block flex-1 leading-snug text-ink-soft">{tx(m.summary)}</span>
               </Link>
             </li>
@@ -122,8 +125,8 @@ export function PracticeScreen() {
       {MODULES.some((m) => m.review.status !== "reviewed") ? (
         <Callout tone="warn" className="mt-8" title="Awaiting clinical review">
           <p>
-            These lessons have not yet been checked by a qualified {tx("{therapist}")}. Treat them as ideas, and skip
-            anything that doesn’t feel right.
+            These lessons have not yet been checked by a qualified {tx("{therapist}")}. Treat them as ideas, and skip anything
+            that doesn’t feel right.
           </p>
         </Callout>
       ) : null}
@@ -137,9 +140,9 @@ export function ModuleView() {
   const m = getModule(id);
   if (!m)
     return (
-      <EmptyState title="That lesson isn’t here" action={<ButtonLink href="/practice">See all exercises</ButtonLink>}>
+      <NotHere title="That lesson isn’t here" action={<ButtonLink href="/practice">See all exercises</ButtonLink>}>
         It may have been renamed or removed.
-      </EmptyState>
+      </NotHere>
     );
   return <Lesson key={m.id} m={m} fromDaily={Boolean(params.get("daily"))} />;
 }
@@ -163,6 +166,7 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
   const [at, setAt] = useState(-1);
   const [logged, setLogged] = useState<{ id: string; verdict?: string } | null>(null);
   const guided = m.steps.length > 0;
+  const landing = useLanding(at === -1 ? "intro" : at < m.steps.length ? "steps" : "after");
 
   const finish = () => {
     const now = new Date();
@@ -180,87 +184,76 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
     setAt(m.steps.length);
   };
 
-  const back = fromDaily ? { href: "/home", label: "Today" } : { href: guided ? "/practice" : "/practice?view=library", label: "Practice" };
+  const back = fromDaily
+    ? { href: "/home", label: "Today" }
+    : { href: guided ? "/practice" : "/practice?view=library", label: "Practice" };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="-mt-3 mb-3 flex items-center justify-between">
-        <BackLink href={back.href}>{back.label}</BackLink>
-        <Button
-          variant="quiet"
-          size="sm"
-          icon={saved ? <BookmarkCheck aria-hidden="true" className="size-4" /> : <Bookmark aria-hidden="true" className="size-4" />}
-          onClick={() => toggleSaved(m.id)}
-          aria-pressed={saved}
-        >
-          {saved ? "Saved" : "Save"}
-        </Button>
-      </div>
-
-      {at === -1 ? (
-        <div>
-          <p className="text-ink-soft">
-            {KIND[m.kind]}, about {m.minutes} min
-          </p>
-          <h1 className="mt-2 text-[min(2.5rem,13vw)] sm:text-6xl">
-            <Stopped>{tx(m.title)}</Stopped>
-          </h1>
-          <p className="mt-4 text-xl leading-relaxed text-ink-soft">{tx(m.summary)}</p>
-          {guided ? (
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button size="lg" onClick={() => setAt(0)}>
-                Begin
-              </Button>
-              <span className="text-ink-soft">{m.steps.length} steps. You choose when to move on.</span>
-            </div>
-          ) : null}
-          <div className="prose-lmf mt-10 text-lg leading-relaxed">
-            {m.notes.map((n) => (
-              <p key={n}>{tx(n)}</p>
-            ))}
-          </div>
-          {guided ? (
-            <Callout tone="warn" className="mt-8" title="Not for everyone">
-              <p>{tx(m.contraindications)}</p>
-            </Callout>
-          ) : (
-            <p className="mt-6 text-[0.9375rem] text-ink-faint">{tx(m.contraindications)}</p>
-          )}
-          <p className="mt-6 flex flex-wrap items-center gap-2 text-sm text-ink-faint">
-            {m.review.status === "reviewed" ? (
-              <Tag tone="iris">Reviewed {m.review.reviewedOn}</Tag>
-            ) : (
-              <Tag tone="warn">Awaiting clinical review</Tag>
-            )}
-            Version {m.version}
-            {last ? `. Last time you said: ${VERDICTS.find((v) => v.id === last)?.label.toLowerCase()}.` : ""}
-          </p>
+    <div>
+      <Band className="pt-3 sm:pt-6">
+        <div className="mb-4 flex items-center justify-between sm:mb-6">
+          <BackLink href={back.href}>{back.label}</BackLink>
+          <Button
+            variant="quiet"
+            size="sm"
+            icon={
+              saved ? <BookmarkCheck aria-hidden="true" className="size-4" /> : <Bookmark aria-hidden="true" className="size-4" />
+            }
+            onClick={() => toggleSaved(m.id)}
+            aria-pressed={saved}
+          >
+            {saved ? "Saved" : "Save"}
+          </Button>
         </div>
-      ) : null}
 
-      {at >= 0 && at < m.steps.length ? (
-        <section aria-label={`${tx(m.title)}, step ${at + 1} of ${m.steps.length}`}>
-          <div className="flex min-h-[24rem] flex-col rounded-card bg-surface p-6 sm:min-h-[27rem] sm:p-12">
-            <div aria-hidden="true" className="flex items-center gap-2.5">
-              {m.steps.map((s, i) => (
-                <span
-                  key={s}
-                  className={cx(
-                    "rounded-full transition-all duration-300",
-                    i === at ? "size-4 bg-iris" : i < at ? "size-2 bg-iris" : "size-2.5 border-2 border-line-strong",
-                  )}
-                />
-              ))}
+        {at === -1 ? (
+          <div>
+            <p className="text-ink-soft">
+              {KIND[m.kind]}, about {m.minutes} min
+            </p>
+            <h1 ref={landing} tabIndex={-1} className={cx(titleClass, "mt-2")}>
+              {tx(m.title)}
+            </h1>
+            <p className="mt-5 max-w-[38rem] text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">
+              {tx(m.summary)}
+            </p>
+            {guided ? (
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Button size="lg" variant="voice" onClick={() => setAt(0)}>
+                  Begin
+                </Button>
+                <span className="text-ink-soft">{m.steps.length} steps. You choose when to move on.</span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {at >= 0 && at < m.steps.length ? (
+          <div className="flex min-h-[24rem] flex-col sm:min-h-[28rem]">
+            <h1 ref={landing} tabIndex={-1} className="sr-only">
+              {tx(m.title)}
+            </h1>
+            <div aria-hidden="true" className="flex items-end gap-3">
+              {m.steps.map((s, i) =>
+                i === at ? (
+                  <Mark key={s} className="w-12" />
+                ) : (
+                  <span key={s} className={cx("mb-1 size-2.5 rounded-full", i < at ? "bg-ink" : "border-2 border-line-strong")} />
+                ),
+              )}
             </div>
             <div key={at} className="rise flex flex-1 flex-col justify-center py-8" aria-live="polite">
               <p className="text-ink-soft">
                 Step {at + 1} of {m.steps.length}
               </p>
-              <p className="mt-3 max-w-[26ch] font-display text-[1.75rem] font-semibold leading-tight sm:text-4xl">{tx(m.steps[at])}</p>
+              <p className="mt-3 max-w-[26ch] font-display text-[2rem] font-semibold leading-tight sm:text-5xl sm:leading-[1.15]">
+                {tx(m.steps[at])}
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="lg"
+                variant="voice"
                 onClick={() => (at === m.steps.length - 1 ? finish() : setAt(at + 1))}
                 iconAfter={at === m.steps.length - 1 ? undefined : <ArrowRight aria-hidden="true" className="size-5" />}
               >
@@ -271,7 +264,67 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
               </Button>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 px-2 text-[0.9375rem] text-ink-soft">
+        ) : null}
+
+        {at === m.steps.length && guided ? (
+          <div className="rise">
+            <h1 ref={landing} tabIndex={-1} className={titleClass}>
+              How was that?
+            </h1>
+            <p className="mt-5 max-w-[38rem] text-lg text-ink-soft sm:text-xl">
+              Any answer is a good one. It helps you remember what suits you, and nothing else.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="How was that?">
+              {VERDICTS.map((v) => (
+                <Button
+                  key={v.id}
+                  size="lg"
+                  variant={logged?.verdict === v.id ? "voice" : "secondary"}
+                  aria-pressed={logged?.verdict === v.id}
+                  icon={logged?.verdict === v.id ? <Check aria-hidden="true" className="size-4" /> : undefined}
+                  onClick={() => {
+                    if (!logged) return;
+                    setPracticeVerdict(logged.id, v.id);
+                    setLogged({ ...logged, verdict: v.id });
+                  }}
+                >
+                  {v.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </Band>
+
+      <div className="max-w-3xl">
+        {at === -1 ? (
+          <div>
+            <div className="prose-lmf text-lg leading-relaxed">
+              {m.notes.map((n) => (
+                <p key={n}>{tx(n)}</p>
+              ))}
+            </div>
+            {guided ? (
+              <Callout tone="warn" className="mt-8" title="Not for everyone">
+                <p>{tx(m.contraindications)}</p>
+              </Callout>
+            ) : (
+              <p className="mt-6 text-[0.9375rem] text-ink-faint">{tx(m.contraindications)}</p>
+            )}
+            <p className="mt-6 flex flex-wrap items-center gap-2 text-sm text-ink-faint">
+              {m.review.status === "reviewed" ? (
+                <Tag tone="sea">Reviewed {m.review.reviewedOn}</Tag>
+              ) : (
+                <Tag tone="warn">Awaiting clinical review</Tag>
+              )}
+              Version {m.version}
+              {last ? `. Last time you said: ${VERDICTS.find((v) => v.id === last)?.label.toLowerCase()}.` : ""}
+            </p>
+          </div>
+        ) : null}
+
+        {at >= 0 && at < m.steps.length ? (
+          <div className="-mt-4 flex flex-wrap items-center gap-x-4 text-[0.9375rem] text-ink-soft">
             {watch.running ? (
               <TextButton onClick={watch.stop}>
                 <Square aria-hidden="true" className="size-4" /> Stop the timer
@@ -283,36 +336,10 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
             )}
             {watch.elapsed > 0 ? <span>{formatDuration(watch.elapsed)}</span> : null}
           </div>
-        </section>
-      ) : null}
+        ) : null}
 
-      {at === m.steps.length && guided ? (
-        <Card className="rise sm:p-12">
-          <h1 className="text-[min(2.25rem,13vw)] sm:text-5xl">
-            <Stopped>How was that</Stopped>
-          </h1>
-          <p className="mt-3 max-w-prose text-lg text-ink-soft">
-            Any answer is a good one. It helps you remember what suits you, and nothing else.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="How was that?">
-            {VERDICTS.map((v) => (
-              <Button
-                key={v.id}
-                variant="secondary"
-                aria-pressed={logged?.verdict === v.id}
-                className={logged?.verdict === v.id ? "border-iris bg-iris-wash" : undefined}
-                icon={logged?.verdict === v.id ? <Check aria-hidden="true" className="size-4" /> : undefined}
-                onClick={() => {
-                  if (!logged) return;
-                  setPracticeVerdict(logged.id, v.id);
-                  setLogged({ ...logged, verdict: v.id });
-                }}
-              >
-                {v.label}
-              </Button>
-            ))}
-          </div>
-          <div className="mt-10 flex flex-wrap gap-2 border-t border-line pt-6">
+        {at === m.steps.length && guided ? (
+          <div className="flex flex-wrap gap-2">
             <ButtonLink href={back.href}>{fromDaily ? "Back to today" : "Done"}</ButtonLink>
             <Button
               variant="quiet"
@@ -325,8 +352,8 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
               Go through it again
             </Button>
           </div>
-        </Card>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -2,17 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  BookOpen,
-  ChartLine,
-  LifeBuoy,
-  MessagesSquare,
-  Route,
-  Settings,
-  Sun,
-  WifiOff,
-  type LucideIcon,
-} from "lucide-react";
+import { BookOpen, ChartLine, LifeBuoy, MessagesSquare, Route, Settings, Sun, WifiOff, type LucideIcon } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { useData, useHydrated, useOnline } from "@/lib/hooks";
 import { useStorageFailed } from "@/lib/store";
@@ -46,7 +36,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
-      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:font-semibold focus:text-ground"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-5 focus:py-3 focus:font-semibold focus:text-ground"
     >
       Skip to main content
     </a>
@@ -72,8 +62,8 @@ function StorageNotice() {
   if (!failed) return null;
   return (
     <div role="alert" className="bg-warn-wash px-4 py-2 text-center text-[0.9375rem] text-warn">
-      Your browser isn’t letting this app save. Changes will be lost when you close this tab. Check that you’re not in
-      private browsing.
+      Your browser isn’t letting this app save. Changes will be lost when you close this tab. Check that you’re not in private
+      browsing.
     </div>
   );
 }
@@ -84,9 +74,11 @@ function ShellSkeleton() {
       <p className="sr-only" role="status">
         Loading your space…
       </p>
-      <div className="h-12 w-64 max-w-full rounded-full bg-sunk" />
-      <div className="mt-5 h-5 w-80 max-w-full rounded-full bg-sunk" />
-      <div className="mt-10 h-64 rounded-card bg-sunk" />
+      <div className="stage band pb-14 pt-10 sm:pb-20 sm:pt-16">
+        <div className="h-14 w-80 max-w-full rounded-lg bg-surface" />
+        <div className="mt-5 h-5 w-96 max-w-full rounded-lg bg-surface" />
+      </div>
+      <div className="mt-10 h-64 rounded-card bg-surface" />
     </div>
   );
 }
@@ -117,121 +109,110 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showNav = !open || !hydrated || onboarded;
 
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_1fr]">
+    <div className="flex min-h-dvh flex-col">
       <SkipLink />
-
-      {/* Wide screens: a side rail that stays put. */}
-      <aside className="no-print hidden lg:block">
-        <div className="sticky top-0 flex h-dvh flex-col overflow-y-auto px-5 py-6">
-          <Wordmark className="self-start pl-2" href={showNav ? "/home" : "/"} />
-          {showNav ? (
-            <nav aria-label="Main" className="mt-8 flex flex-1 flex-col justify-between gap-8">
-              <ul className="space-y-1">
-                {PRIMARY.map((item) => (
-                  <RailLink key={item.href} item={item} active={isActive(pathname, item.href)} />
-                ))}
-              </ul>
-              <ul className="space-y-1">
-                {SECONDARY.map((item) => (
-                  <RailLink key={item.href} item={item} active={isActive(pathname, item.href)} />
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-        </div>
-      </aside>
-
-      <div className="flex min-h-dvh min-w-0 flex-col">
-        {/* Small screens: a slim top bar. */}
-        <header className="@container no-print sticky top-0 z-30 flex items-center justify-between bg-ground/95 px-4 py-1.5 backdrop-blur lg:hidden">
+      <header className="stage no-print @container sticky top-0 z-30">
+        <div className="mx-auto flex min-h-16 w-full max-w-[74rem] items-center justify-between gap-6 px-4 sm:px-8 lg:min-h-18">
           <Wordmark href={showNav ? "/home" : "/"} />
           {showNav ? (
-            <nav aria-label="More" className="flex items-center">
-              {SECONDARY.map((item) => {
-                const active = isActive(pathname, item.href);
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-label={item.label}
-                    aria-current={active ? "page" : undefined}
-                    title={item.label}
-                    className={cx(
-                      "inline-flex size-12 items-center justify-center rounded-full",
-                      active ? "bg-iris-wash text-iris" : "text-ink-soft hover:bg-sunk hover:text-ink",
-                    )}
-                  >
-                    <Icon aria-hidden="true" className="size-[1.375rem]" />
-                  </Link>
-                );
-              })}
-            </nav>
-          ) : null}
-        </header>
-
-        <OfflineNotice />
-        <StorageNotice />
-
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-[68rem] flex-1 px-4 pb-32 pt-6 outline-none sm:px-8 lg:px-12 lg:pb-20 lg:pt-14"
-        >
-          {open ? children : <Gate>{children}</Gate>}
-        </main>
-
-        {/* Small screens: thumb-reach tabs. */}
-        {showNav ? (
-          <nav
-            aria-label="Main"
-            className="no-print safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden"
-          >
-            <ul className="mx-auto flex max-w-xl items-stretch justify-between px-1 pt-1.5">
-              {PRIMARY.map((item) => {
-                const active = isActive(pathname, item.href);
-                const Icon = item.icon;
-                return (
-                  <li key={item.href} className="min-w-0 flex-1">
+            <>
+              <nav aria-label="Main" className="hidden flex-1 lg:block">
+                <ul className="flex justify-center gap-1">
+                  {PRIMARY.map((item) => {
+                    const active = isActive(pathname, item.href);
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          className={cx(
+                            "relative flex min-h-12 items-center rounded-lg px-4 font-medium transition-colors",
+                            active ? "text-ink" : "text-ink-soft hover:text-ink",
+                          )}
+                        >
+                          {item.label}
+                          {active ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-voice"
+                            />
+                          ) : null}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+              <nav aria-label="More" className="flex items-center max-lg:-mr-3">
+                {SECONDARY.map((item) => {
+                  const active = isActive(pathname, item.href);
+                  const Icon = item.icon;
+                  return (
                     <Link
+                      key={item.href}
                       href={item.href}
+                      aria-label={item.label}
                       aria-current={active ? "page" : undefined}
                       className={cx(
-                        "flex min-h-13 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[min(0.8125rem,3.7vw)] font-semibold leading-none",
-                        active ? "text-iris" : "text-ink-soft hover:text-ink",
+                        "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg font-medium transition-colors lg:px-3",
+                        active ? "bg-surface text-ink" : "text-ink-soft hover:text-ink",
                       )}
                     >
-                      <Icon aria-hidden="true" className="size-[1.375rem]" strokeWidth={active ? 2.5 : 2} />
-                      <span className="max-w-full truncate py-0.5">{item.label}</span>
+                      <Icon aria-hidden="true" className="size-[1.375rem] lg:size-[1.125rem]" />
+                      <span className="max-lg:hidden">{item.label}</span>
                     </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        ) : null}
-      </div>
-    </div>
-  );
-}
+                  );
+                })}
+              </nav>
+            </>
+          ) : null}
+        </div>
+      </header>
 
-function RailLink({ item, active }: { item: NavItem; active: boolean }) {
-  const Icon = item.icon;
-  return (
-    <li>
-      <Link
-        href={item.href}
-        aria-current={active ? "page" : undefined}
-        className={cx(
-          "flex min-h-12 items-center gap-3 rounded-full px-4 font-semibold transition-colors",
-          active ? "bg-surface text-ink" : "text-ink-soft hover:text-ink",
-        )}
-      >
-        <Icon aria-hidden="true" className={cx("size-5", active && "text-iris")} />
-        <span className="flex-1">{item.label}</span>
-        {active ? <span aria-hidden="true" className="size-2 rounded-full bg-iris" /> : null}
-      </Link>
-    </li>
+      <OfflineNotice />
+      <StorageNotice />
+
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[74rem] flex-1 px-4 pb-32 outline-none sm:px-8 lg:pb-24">
+        {open ? children : <Gate>{children}</Gate>}
+      </main>
+
+      {/* Small screens: thumb-reach tabs. */}
+      {showNav ? (
+        <nav
+          aria-label="Main"
+          className="no-print safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ground lg:hidden"
+        >
+          <ul className="mx-auto flex max-w-xl items-stretch justify-between px-1 pt-1.5">
+            {PRIMARY.map((item) => {
+              const active = isActive(pathname, item.href);
+              const Icon = item.icon;
+              return (
+                <li key={item.href} className="min-w-0 flex-1">
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cx(
+                      "flex min-h-13 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[min(0.8125rem,3.7vw)] font-semibold leading-none",
+                      active ? "text-sea" : "text-ink-soft",
+                    )}
+                  >
+                    <span
+                      className={cx(
+                        "flex h-7 w-12 items-center justify-center rounded-t-full rounded-b-sm",
+                        active && "bg-sea-wash",
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="size-5" strokeWidth={active ? 2.4 : 2} />
+                    </span>
+                    <span className="max-w-full truncate py-0.5">{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ) : null}
+    </div>
   );
 }
 
@@ -254,20 +235,20 @@ export function PublicShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <header className="no-print px-4 py-3 sm:px-8">
-        <div className="mx-auto flex max-w-[68rem] items-center justify-between">
+      <header className="stage no-print @container">
+        <div className="mx-auto flex min-h-16 max-w-[74rem] items-center justify-between px-4 sm:px-8 lg:min-h-18">
           <Wordmark href="/" />
           <Link
             href="/support"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.9375rem] font-semibold text-ink-soft hover:bg-sunk hover:text-ink"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium text-ink-soft hover:text-ink"
           >
-            <LifeBuoy aria-hidden="true" className="size-4" />
+            <LifeBuoy aria-hidden="true" className="size-[1.125rem]" />
             Support
           </Link>
         </div>
       </header>
       <OfflineNotice />
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[68rem] flex-1 px-4 pb-20 pt-6 outline-none sm:px-8 sm:pt-12">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[74rem] flex-1 px-4 pb-24 outline-none sm:px-8">
         {children}
       </main>
     </div>

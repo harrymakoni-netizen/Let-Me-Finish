@@ -50,7 +50,7 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader
         title={id ? "Edit your scene" : "Write your own scene"}
         lead="Describe a conversation you actually have coming up. The more it sounds like the real thing, the more useful the rehearsal."

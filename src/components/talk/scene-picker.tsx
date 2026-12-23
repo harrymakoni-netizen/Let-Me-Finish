@@ -4,12 +4,12 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { SeatingPlan } from "@/components/seating-plan";
+import { SceneArt } from "@/components/scene-art";
 import { Button, ButtonLink, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/form";
-import { PageHeader, SectionTitle } from "@/components/ui/layout";
-import { CUSTOM_SCENARIO_ID, getScenario, scenariosFor, type Scenario } from "@/lib/content/scenarios";
+import { PageHeader, SectionTitle, Tag } from "@/components/ui/layout";
+import { CUSTOM_SCENARIO_ID, getScenario, partnerNames, scenariosFor, type Scenario } from "@/lib/content/scenarios";
 import { sessionRecord } from "@/lib/conversation/launch";
 import { fetchStatus } from "@/lib/conversation/partner-client";
 import { useApp, useConsent, useData, useOnline, useTx } from "@/lib/hooks";
@@ -47,7 +47,7 @@ export function ScenePicker() {
       <PageHeader title="Talk" lead="Rehearse a real conversation with a partner who waits. Your turn ends when you say it does." />
 
       {active ? (
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-card bg-iris-wash px-5 py-4 sm:px-7">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-card bg-sea-wash px-5 py-4 sm:px-7">
           <p>
             <span className="block font-semibold">You’re part-way through a conversation.</span>
             <span className="text-ink-soft">{activeTitle}</span>
@@ -81,14 +81,14 @@ export function ScenePicker() {
           />
           <p aria-hidden="true" className="flex items-center gap-4 text-[0.9375rem] text-ink-soft">
             <span className="inline-flex items-center gap-2">
-              <span className="size-3 rounded-full bg-iris" /> You
+              <span className="size-3 rounded-full bg-(--art-you) forced-color-adjust-none" /> You
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="size-3 rounded-full border-2 border-ink" /> Them
+              <span className="size-3 rounded-full bg-(--art-them) forced-color-adjust-none" /> Them
             </span>
           </p>
         </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-3">
           {shown.map((s) => (
             <li key={s.id} className="@container">
               <SceneTile
@@ -122,22 +122,22 @@ export function ScenePicker() {
           Your own scenes
         </SectionTitle>
         {scenes.length ? (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-3">
             {scenes.map((scene) => (
-              <li key={scene.id} className="@container relative">
+              <li key={scene.id} className="@container">
                 <SceneTile
                   href={`/talk/session?scene=${scene.id}${daily}`}
                   scenario={{ id: CUSTOM_SCENARIO_ID, channel: scene.channel, role: "stranger" }}
                   title={scene.title || "My own scene"}
-                  detail={`With ${scene.partner}`}
+                  detail={`With ${partnerNames(scene.partner).mid}`}
                   meta={scene.channel === "phone" ? "Phone call" : "Face to face"}
                 />
-                <div className="absolute bottom-3 right-3 flex">
+                <div className="-ml-3.5 mt-1 flex">
                   <Link
                     href={`/talk/scene?id=${scene.id}`}
                     aria-label={`Edit ${scene.title || "scene"}`}
                     title="Edit"
-                    className="inline-flex size-12 items-center justify-center rounded-full text-ink-soft hover:bg-sunk hover:text-ink"
+                    className="inline-flex size-12 items-center justify-center rounded-xl text-ink-soft hover:bg-sunk hover:text-ink"
                   >
                     <Pencil aria-hidden="true" className="size-[1.125rem]" />
                   </Link>
@@ -196,15 +196,20 @@ function SceneTile({
   return (
     <Link
       href={href}
-      className="group flex h-full flex-row gap-4 rounded-card bg-surface p-3 transition-shadow duration-200 hover:shadow-lift @max-2xs:flex-col @max-2xs:gap-1 sm:flex-col sm:gap-0"
+      className="group flex h-full flex-row items-center gap-5 rounded-t-[8rem] rounded-b-card @max-2xs:flex-col @max-2xs:items-stretch @max-2xs:gap-3 sm:flex-col sm:items-stretch sm:gap-0"
     >
-      <SeatingPlan scenario={scenario} className="h-24 w-28 shrink-0 self-start @max-2xs:w-full sm:h-44 sm:w-full" />
-      <span className="flex min-w-0 flex-1 flex-col py-1 pr-2 sm:px-3 sm:pb-3 sm:pt-5">
-        <span className="block break-words font-display text-lg font-semibold leading-snug sm:text-xl">{title}</span>
-        <span className="mt-1.5 block flex-1 text-[0.9375rem] leading-snug text-ink-soft">{detail}</span>
-        <span className="mt-3 block text-sm text-ink-faint">
+      <SceneArt
+        scenario={scenario}
+        className="h-22 w-36 shrink-0 transition-[filter] duration-200 group-hover:brightness-95 @max-2xs:aspect-[5/3] @max-2xs:h-auto @max-2xs:w-full sm:aspect-[5/3] sm:h-auto sm:w-full"
+      />
+      <span className="flex min-w-0 flex-1 flex-col py-1 sm:pt-5">
+        <span className="block break-words font-display text-xl font-semibold leading-snug group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 sm:text-2xl">
+          {title}
+        </span>
+        <span className="mt-1.5 block text-[0.9375rem] leading-snug text-ink-soft sm:text-base">{detail}</span>
+        <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-faint">
           {meta}
-          {chosen ? <span className="font-semibold text-iris">. On your list</span> : null}
+          {chosen ? <Tag tone="sea">On your list</Tag> : null}
         </span>
       </span>
     </Link>

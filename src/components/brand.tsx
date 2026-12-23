@@ -1,50 +1,28 @@
-import Image from "next/image";
 import Link from "next/link";
 import { cx } from "@/lib/util";
 
+/** The arc of the fermata: broad where it holds, fine where it lands. Drawn 108 wide, 62 high. */
+export const ARC = "M0 62C0 27 23 0 54 0S108 27 108 62H98.5C95.5 39 78 24 54 24S12.5 39 9.5 62Z";
+
+/** The arc alone, for places that supply their own dot. */
+export function Arc({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 108 62" aria-hidden="true" className={cx("forced-color-adjust-auto", className)}>
+      <path d={ARC} fill="currentColor" />
+    </svg>
+  );
+}
+
 /**
- * The full stop that closes a heading. The person using this app is the only
- * one who can place it, which is the whole promise in one mark.
+ * The mark: a fermata, which in written music means "hold this for as long as
+ * you like". Everyone else waits. The dot is the person speaking.
  */
-export function Stop() {
+export function Mark({ className }: { className?: string }) {
   return (
-    <>
-      <span className="sr-only">.</span>
-      <span aria-hidden="true" className="stop" />
-    </>
-  );
-}
-
-/** Heading text with its full stop, keeping the dot on the same line as the last word. */
-export function Stopped({ children }: { children: string }) {
-  const text = children.trim().replace(/\.$/, "");
-  // A heading that already ends in its own punctuation keeps it.
-  if (/[?!…:]$/.test(text)) return <>{text}</>;
-  const cut = text.lastIndexOf(" ") + 1;
-  // Someone's own very long word may have to break on a small phone.
-  const long = text.length - cut > 10;
-  return (
-    <>
-      {text.slice(0, cut)}
-      <span className={cx("whitespace-nowrap", long && "max-sm:whitespace-normal")}>
-        {text.slice(cut)}
-        <Stop />
-      </span>
-    </>
-  );
-}
-
-export function Logo({ size = 36, className }: { size?: number; className?: string }) {
-  return (
-    <Image
-      src="/icons/icon-192.png"
-      width={size}
-      height={size}
-      alt=""
-      unoptimized
-      priority
-      className={cx("shrink-0", className)}
-    />
+    <svg viewBox="0 0 108 72" overflow="visible" aria-hidden="true" className={cx("forced-color-adjust-auto", className)}>
+      <path d={ARC} fill="currentColor" />
+      <circle cx="54" cy="57" r="14.5" fill="var(--voice-art)" />
+    </svg>
   );
 }
 
@@ -52,11 +30,11 @@ export function Wordmark({ href = "/home", className }: { href?: string; classNa
   return (
     <Link
       href={href}
-      className={cx("inline-flex min-h-12 items-center gap-2.5 rounded-xl pr-2", className)}
+      className={cx("inline-flex min-h-12 items-center gap-3 rounded-lg pr-2", className)}
       aria-label="Let Me Finish, home"
     >
-      <Logo size={34} />
-      <span className="whitespace-nowrap font-display text-[1.0625rem] font-semibold @max-2xs:hidden">Let Me Finish</span>
+      <Mark className="w-10 shrink-0" />
+      <span className="whitespace-nowrap font-display text-[1.1875rem] font-semibold @max-2xs:hidden">Let Me Finish</span>
     </Link>
   );
 }

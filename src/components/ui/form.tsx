@@ -5,7 +5,7 @@ import type { Rating } from "@/lib/types";
 import { cx } from "@/lib/util";
 
 export const inputClass =
-  "w-full rounded-field border border-line-strong bg-surface px-4 py-3 text-ink " +
+  "w-full rounded-field border border-line-strong bg-ground px-4 py-3 text-ink " +
   "placeholder:text-ink-faint min-h-13 transition-colors hover:border-ink aria-invalid:border-danger";
 
 export function Field({
@@ -131,8 +131,8 @@ export function ChoiceChips({
                 "relative flex min-h-12 cursor-pointer items-center gap-3 rounded-field border px-4 py-2.5",
                 "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
                 checked
-                  ? "border-iris bg-iris-wash text-ink"
-                  : "border-line-strong bg-surface text-ink hover:border-ink",
+                  ? "border-sea bg-sea-wash text-ink"
+                  : "border-line-strong bg-ground text-ink hover:border-ink",
               )}
             >
               <input
@@ -194,7 +194,7 @@ export function ChoiceCards<T extends string>({
               className={cx(
                 "relative flex min-h-12 cursor-pointer items-start gap-3 rounded-field border px-4 py-3",
                 "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
-                checked ? "border-iris bg-iris-wash" : "border-line-strong bg-surface hover:border-ink",
+                checked ? "border-sea bg-sea-wash" : "border-line-strong bg-ground hover:border-ink",
               )}
             >
               <input
@@ -204,7 +204,7 @@ export function ChoiceCards<T extends string>({
                 checked={checked}
                 onChange={() => onChange(o.id)}
               />
-              {o.icon ? <span className="mt-0.5 text-iris">{o.icon}</span> : null}
+              {o.icon ? <span className="mt-0.5 text-sea">{o.icon}</span> : null}
               <span>
                 <span className="block font-semibold leading-snug">{o.label}</span>
                 {o.detail ? (
@@ -253,8 +253,8 @@ export function RatingScale({
                   "flex aspect-square min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full border text-lg font-semibold",
                   "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
                   checked
-                    ? "border-iris bg-iris text-on-iris"
-                    : "border-line-strong bg-surface text-ink hover:border-ink",
+                    ? "border-sea bg-sea text-on-sea"
+                    : "border-line-strong bg-ground text-ink hover:border-ink",
                 )}
               >
                 <input
@@ -333,14 +333,14 @@ export function Toggle({
             "pointer-events-none absolute inset-0 rounded-full border transition-colors",
             "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-focus",
             "peer-disabled:opacity-50",
-            checked ? "border-iris bg-iris" : "border-line-strong bg-sunk",
+            checked ? "border-sea bg-sea" : "border-line-strong bg-sunk",
           )}
         />
         <span
           aria-hidden="true"
           className={cx(
             "pointer-events-none absolute top-1 size-6 rounded-full transition-transform",
-            checked ? "translate-x-7 bg-on-iris" : "translate-x-1 bg-line-strong",
+            checked ? "translate-x-7 bg-on-sea" : "translate-x-1 bg-line-strong",
           )}
         />
       </span>
@@ -368,7 +368,7 @@ export function Segmented<T extends string>({
       <legend className={hideLegend ? "sr-only" : "font-semibold"}>{legend}</legend>
       <div
         className={cx(
-          "inline-flex flex-wrap gap-1 rounded-[1.625rem] border border-line-strong bg-surface p-1",
+          "inline-flex flex-wrap gap-1 rounded-xl border border-line-strong bg-ground p-1",
           !hideLegend && "mt-2",
         )}
       >
@@ -378,9 +378,9 @@ export function Segmented<T extends string>({
             <label
               key={o.id}
               className={cx(
-                "flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[0.9375rem] font-semibold",
+                "flex min-h-11 cursor-pointer items-center rounded-lg px-4 text-[0.9375rem] font-semibold",
                 "transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-                checked ? "bg-iris text-on-iris" : "text-ink-soft hover:bg-sunk hover:text-ink",
+                checked ? "bg-sea text-on-sea" : "text-ink-soft hover:bg-sunk hover:text-ink",
               )}
             >
               <input

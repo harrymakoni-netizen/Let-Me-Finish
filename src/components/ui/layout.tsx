@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Info, TriangleAlert } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
-import { Stopped } from "@/components/brand";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import { cx } from "@/lib/util";
 
 export function Card({
@@ -38,7 +37,7 @@ export function LinkRow({
     <Link
       href={href}
       className={cx(
-        "group flex items-center gap-4 rounded-card bg-surface p-4 transition-shadow duration-200 hover:shadow-lift sm:gap-5 sm:p-5",
+        "group flex items-center gap-4 rounded-card bg-surface p-4 transition-colors duration-200 hover:bg-sea-wash sm:gap-5 sm:p-5",
         className,
       )}
     >
@@ -50,7 +49,7 @@ export function LinkRow({
       </span>
       <ArrowRight
         aria-hidden="true"
-        className="size-5 shrink-0 text-ink-faint transition-transform duration-200 group-hover:translate-x-1 group-hover:text-iris"
+        className="size-5 shrink-0 text-ink-faint transition-transform duration-200 group-hover:translate-x-1 group-hover:text-sea"
       />
     </Link>
   );
@@ -68,32 +67,50 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
+/** The top of a page: a band of stage from edge to edge, with whatever the page opens with. */
+export function Band({ children, className }: { children: ReactNode; className?: string }) {
+  return <header className={cx("stage band mb-10 pb-10 pt-8 sm:mb-14 sm:pb-16 sm:pt-14", className)}>{children}</header>;
+}
+
+export const titleClass = "min-w-0 break-words text-[min(2.625rem,13vw)] sm:text-6xl lg:text-7xl";
+
 export function PageHeader({
   title,
   lead,
   back,
   actions,
+  children,
+  titleRef,
 }: {
   title: string;
   lead?: ReactNode;
   back?: { href: string; label: string };
   actions?: ReactNode;
+  /** Anything else that belongs on the stage, under the title. */
+  children?: ReactNode;
+  /** For screens that hand focus back to their title. */
+  titleRef?: Ref<HTMLHeadingElement>;
 }) {
   return (
-    <header className="mb-8 sm:mb-10">
+    <Band className={back && "pt-3 sm:pt-6"}>
       {back ? (
-        <div className="-mt-3 mb-3">
+        <div className="mb-4 sm:mb-6">
           <BackLink href={back.href}>{back.label}</BackLink>
         </div>
       ) : null}
-      <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-[1fr_auto]">
-        <h1 className="min-w-0 max-w-[18ch] break-words text-[min(2.5rem,13vw)] sm:text-6xl">
-          <Stopped>{title}</Stopped>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-[1fr_auto]">
+        <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className={cx(titleClass, "max-w-[17ch]")}>
+          {title}
         </h1>
-        {lead ? <p className="max-w-[36rem] text-lg leading-relaxed text-ink-soft sm:col-start-1">{lead}</p> : null}
+        {lead ? (
+          <p className="max-w-[38rem] text-lg leading-relaxed text-ink-soft sm:col-start-1 sm:text-xl sm:leading-relaxed">
+            {lead}
+          </p>
+        ) : null}
         {actions ? <div className="mt-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:self-end">{actions}</div> : null}
       </div>
-    </header>
+      {children}
+    </Band>
   );
 }
 
@@ -111,7 +128,7 @@ export function SectionTitle({
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
       <div>
-        <h2 id={id} className="text-2xl">
+        <h2 id={id} className="text-[1.75rem] sm:text-3xl">
           {children}
         </h2>
         {detail ? <p className="mt-1 max-w-prose text-ink-soft">{detail}</p> : null}
@@ -124,7 +141,7 @@ export function SectionTitle({
 type Tone = "info" | "note" | "warn" | "danger";
 
 const toneClass: Record<Tone, string> = {
-  info: "bg-iris-wash",
+  info: "bg-sea-wash",
   note: "bg-sunk",
   warn: "bg-warn-wash",
   danger: "bg-danger-wash",
@@ -148,7 +165,7 @@ export function Callout({
   const Icon = tone === "warn" || tone === "danger" ? TriangleAlert : Info;
   return (
     <div role={role} className={cx("flex gap-3 rounded-field p-4 sm:px-5", toneClass[tone], className)}>
-      <span className={cx("mt-0.5 shrink-0", tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-iris")}>
+      <span className={cx("mt-0.5 shrink-0", tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-sea")}>
         {icon ?? <Icon aria-hidden="true" className="size-5" />}
       </span>
       <div className="min-w-0 space-y-1.5 text-[0.9375rem] leading-relaxed">
@@ -160,8 +177,8 @@ export function Callout({
 }
 
 /**
- * A line with a stop for each stage. The solid dot is where you are; stages
- * behind you are filled in, stages ahead are hollow.
+ * A path in hops: one arc from each stage to the next. The dot is where you
+ * are. Arcs behind you are drawn in; arcs ahead are only dashed.
  */
 export function Track({ stages, current, className }: { stages: readonly string[]; current: number; className?: string }) {
   return (
@@ -170,20 +187,36 @@ export function Track({ stages, current, className }: { stages: readonly string[
         {stages.map((stage, i) => {
           const state = i < current ? "past" : i === current ? "here" : "ahead";
           return (
-            <li key={stage} aria-current={state === "here" ? "step" : undefined} className="relative min-w-0 flex-1 last:flex-none">
+            <li
+              key={stage}
+              aria-current={state === "here" ? "step" : undefined}
+              className="relative min-w-0 flex-1 pt-7 last:flex-none"
+            >
               {i < stages.length - 1 ? (
-                <span
+                <svg
                   aria-hidden="true"
-                  className={cx("absolute left-3 right-0 top-[0.6875rem] h-0.5", state === "past" ? "bg-iris" : "bg-line")}
-                />
+                  viewBox="0 0 100 40"
+                  preserveAspectRatio="none"
+                  className={cx("absolute left-2.5 top-0 h-9 w-full overflow-visible forced-color-adjust-auto", state === "past" ? "text-ink" : "text-line-strong")}
+                >
+                  <path
+                    d="M2 38C14 -11 86 -11 98 38"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={state === "past" ? 3 : 2}
+                    strokeDasharray={state === "past" ? undefined : "2 7"}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
               ) : null}
-              <span aria-hidden="true" className="relative flex size-6 items-center justify-center">
+              <span aria-hidden="true" className="relative flex size-5 items-center justify-center">
                 <span
                   className={cx(
                     "rounded-full",
-                    state === "here" && "size-6 bg-iris",
-                    state === "past" && "size-3 bg-iris",
-                    state === "ahead" && "size-3.5 border-2 border-line-strong bg-ground",
+                    state === "here" && "size-5 bg-voice-art",
+                    state === "past" && "size-3 bg-ink",
+                    state === "ahead" && "size-3 border-2 border-line-strong",
                   )}
                 />
               </span>
@@ -205,22 +238,30 @@ export function Track({ stages, current, className }: { stages: readonly string[
   );
 }
 
-export function Tag({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "iris" | "warn" }) {
+export function Tag({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "sea" | "warn" }) {
   const tones = {
     plain: "bg-sunk text-ink-soft",
-    iris: "bg-iris-wash text-ink",
+    sea: "bg-sea-wash text-ink",
     warn: "bg-warn-wash text-warn",
   };
   return (
-    <span className={cx("inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold", tones[tone])}>
-      {children}
-    </span>
+    <span className={cx("inline-flex items-center rounded-md px-2.5 py-0.5 text-sm font-semibold", tones[tone])}>{children}</span>
+  );
+}
+
+/** A whole page for something that has been deleted, renamed or never was. */
+export function NotHere({ title, children, action }: { title: string; children: ReactNode; action: ReactNode }) {
+  return (
+    <div>
+      <PageHeader title={title} lead={children} />
+      {action}
+    </div>
   );
 }
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-card border-2 border-dashed border-line px-6 py-10 sm:px-10">
+    <div className="rounded-card bg-surface px-6 py-10 sm:px-10">
       <p className="font-display text-xl font-semibold">{title}</p>
       {children ? <div className="mt-2 max-w-prose text-ink-soft">{children}</div> : null}
       {action ? <div className="mt-5">{action}</div> : null}

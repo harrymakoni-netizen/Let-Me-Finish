@@ -1,11 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CONSENTS } from "@/lib/consent";
 import { guessLocaleDefaults } from "@/lib/data";
-import { useApp, useHydrated, useTx } from "@/lib/hooks";
-import { Stopped } from "./brand";
+import { useApp, useHydrated, useLanding, useTx } from "@/lib/hooks";
 import {
   ExperiencesField,
   GoalsField,
@@ -17,7 +16,7 @@ import {
   TermField,
 } from "./profile-fields";
 import { Button } from "./ui/button";
-import { Track } from "./ui/layout";
+import { Band, Track, titleClass } from "./ui/layout";
 
 const STEPS = ["Before we begin", "What you want", "About you", "Ready"] as const;
 
@@ -29,44 +28,31 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [adult, setAdult] = useState(false);
   const [agree, setAgree] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
-
-  // Each step is a new page to a screen reader: start at its heading.
-  useEffect(() => {
-    if (!moved.current) return;
-    window.scrollTo({ top: 0 });
-    heading.current?.focus({ preventScroll: true });
-  }, [step]);
+  const heading = useLanding(step);
 
   if (!hydrated)
     return (
-      <p role="status" className="text-ink-soft">
+      <p role="status" className="py-10 text-ink-soft">
         Getting things ready…
       </p>
     );
 
-  const go = (to: number) => {
-    moved.current = true;
-    setStep(to);
-  };
   const leaveFor = (href: string) => {
     store.completeOnboarding();
     router.push(href);
   };
   const title = (text: string, lead: string) => (
-    <div>
-      <h1 ref={heading} tabIndex={-1} className="text-[min(2.5rem,13vw)] outline-none sm:text-6xl">
-        <Stopped>{text}</Stopped>
+    <Band>
+      <Track stages={STEPS} current={step} className="mb-10 max-w-lg max-sm:[&_li>span:last-child]:sr-only sm:mb-14" />
+      <h1 ref={heading} tabIndex={-1} className={`${titleClass} outline-none`}>
+        {text}
       </h1>
-      <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft">{lead}</p>
-    </div>
+      <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">{lead}</p>
+    </Band>
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <Track stages={STEPS} current={step} className="mb-10 max-sm:[&_li>span:last-child]:sr-only" />
-
+    <div className="max-w-3xl">
       {step === 0 ? (
         <section className="space-y-8">
           {title("Before we begin", "Two quick things. There’s no voice sample, and nothing here is timed.")}
@@ -79,7 +65,7 @@ export function Onboarding() {
             </CheckRow>
           </div>
           <details>
-            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-iris">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-sea">
               What happens to my information
             </summary>
             <ul className="mt-1 max-w-xl list-disc space-y-1.5 pl-5 text-ink-soft">
@@ -97,7 +83,7 @@ export function Onboarding() {
               if (!store.data.ageConfirmedAt) store.updateProfile(guessLocaleDefaults(navigator.language));
               store.confirmAge();
               store.setConsent("core", true);
-              go(1);
+              setStep(1);
             }}
           >
             Continue
@@ -110,7 +96,7 @@ export function Onboarding() {
           {title("What you want", "This shapes what you see first. Skip anything, and change it later in Settings.")}
           <GoalsField />
           <SituationsField />
-          <Buttons onBack={() => go(0)} onNext={() => go(2)} />
+          <Buttons onBack={() => setStep(0)} onNext={() => setStep(2)} />
         </section>
       ) : null}
 
@@ -125,13 +111,16 @@ export function Onboarding() {
           <ExperiencesField />
           <ModeField />
           <LengthField />
-          <Buttons onBack={() => go(1)} onNext={() => go(3)} />
+          <Buttons onBack={() => setStep(1)} onNext={() => setStep(3)} />
         </section>
       ) : null}
 
       {step === 3 ? (
         <section className="space-y-8">
-          {title("You’re set", "Try a first hello. It takes about ninety seconds, and nothing is measured or scored. Or look around first.")}
+          {title(
+            "You’re set",
+            "Try a first hello. It takes about ninety seconds, and nothing is measured or scored. Or look around first.",
+          )}
           <div className="flex flex-wrap gap-2">
             <Button size="lg" onClick={() => leaveFor("/talk/session?scenario=first-hello")}>
               Try a first hello
@@ -163,7 +152,7 @@ function CheckRow({ checked, onChange, children }: { checked: boolean; onChange:
   return (
     <label
       className={`flex min-h-16 cursor-pointer items-start gap-4 rounded-field border bg-surface px-5 py-5 text-lg leading-snug transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus ${
-        checked ? "border-iris" : "border-line-strong hover:border-ink"
+        checked ? "border-sea" : "border-line-strong hover:border-ink"
       }`}
     >
       <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />

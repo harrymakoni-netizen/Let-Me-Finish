@@ -16,17 +16,17 @@ const SHORT = [
 
 export default function Page() {
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader title="Privacy" lead="The plain version. This is a working concept, so it isn’t legal advice or a finished privacy policy." />
-      <ul className="space-y-4 rounded-card bg-night p-6 text-lg leading-relaxed text-on-night sm:p-10">
-        {SHORT.map((line) => (
-          <li key={line} className="flex gap-4">
-            <span aria-hidden="true" className="mt-2.5 size-2.5 shrink-0 rounded-full bg-night-iris" />
-            {line}
-          </li>
-        ))}
-      </ul>
-      <h2 className="mb-2 mt-14 text-3xl">What you’re asked, and when</h2>
+    <div className="max-w-3xl">
+      <PageHeader title="Privacy" lead="The plain version. This is a working concept, so it isn’t legal advice or a finished privacy policy.">
+        <ul className="mt-10 list-disc space-y-4 pl-5 text-lg leading-relaxed marker:text-voice sm:text-xl sm:leading-relaxed">
+          {SHORT.map((line) => (
+            <li key={line} className="pl-2">
+              {line}
+            </li>
+          ))}
+        </ul>
+      </PageHeader>
+      <h2 className="mb-2 text-3xl sm:text-4xl">What you’re asked, and when</h2>
       <p className="text-ink-soft">Each of these is a separate choice. All but the first can be switched off in Settings at any time.</p>
       <div className="mt-6 space-y-3">
         {CONSENT_ORDER.map((p) => (

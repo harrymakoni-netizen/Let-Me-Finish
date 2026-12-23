@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { hasConsent } from "./consent";
 import { useApp, useData, useHydrated } from "./store";
 import { makeTx, type Tx } from "./terms";
@@ -10,6 +10,22 @@ import type { ConsentPurpose } from "./types";
 export function useTx(): Tx {
   const term = useData((d) => d.profile.term);
   return useMemo(() => makeTx(term), [term]);
+}
+
+/**
+ * When one part of a screen replaces another, start keyboard and screen-reader
+ * users at the beginning of the new part. Put the ref on its heading.
+ */
+export function useLanding<T extends HTMLElement = HTMLHeadingElement>(part: string | number) {
+  const target = useRef<T>(null);
+  const shown = useRef(part);
+  useEffect(() => {
+    if (shown.current === part) return;
+    shown.current = part;
+    window.scrollTo({ top: 0 });
+    target.current?.focus({ preventScroll: true });
+  }, [part]);
+  return target;
 }
 
 export function useConsent(purpose: ConsentPurpose): boolean {

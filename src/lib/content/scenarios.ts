@@ -313,7 +313,7 @@ export const SCENARIOS: Scenario[] = [
     channel: "in_person",
     summary: "Give a few minutes of a talk you’re preparing, then take questions.",
     setting: "You’re presenting to a small group. They’re ready when you are.",
-    partner: "A small, attentive audience",
+    partner: "A small audience",
     whoStarts: "user",
     userOpensWith: "You start. Give your opening or a few minutes of your talk — as long as you like.",
     tryThis: [
@@ -389,6 +389,25 @@ export const CUSTOM_SCENARIO_ID = "custom";
 
 export function getScenario(id: string): Scenario | undefined {
   return ALL_SCENARIOS.find((s) => s.id === id);
+}
+
+/**
+ * What to call a partner, in the middle of a sentence and at the start of one.
+ *
+ * "Sam, a barista" is Sam. "A small audience" is not a name, so it bends to fit.
+ * And someone writing their own scene says "my landlord", which is "your
+ * landlord" when we say it back to them.
+ */
+export function partnerNames(partner: string): { mid: string; start: string; full: string; isName: boolean } {
+  const theirs = partner
+    .trim()
+    .replace(/\bmy\b/g, "your")
+    // "My landlord" or "My GP", but not a person called My Linh.
+    .replace(/^My (?=\p{Ll}|\p{Lu}{2,}\b)/u, "your ")
+    .replace(/^(A|An|The|Our|Your|Some|Someone|Somebody)(?= )/, (word) => word.toLowerCase());
+  const name = theirs.match(/^\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)*(?=,|$)/u)?.[0];
+  const mid = name ?? theirs;
+  return { mid, start: mid.charAt(0).toUpperCase() + mid.slice(1), full: theirs, isName: name !== undefined };
 }
 
 /** Turn a scene the person described into something both partners can play. */

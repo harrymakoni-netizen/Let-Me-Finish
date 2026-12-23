@@ -4,6 +4,7 @@ import { Check, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useData, useHydrated } from "@/lib/hooks";
+import { Arc } from "./brand";
 
 /** People who have already set up go straight to their own space. */
 export function SkipToHome() {
@@ -32,17 +33,20 @@ export function PatienceDemo() {
   };
 
   return (
-    <section aria-label="Try it: a conversation that waits" className="rounded-card bg-night-raised p-5 sm:p-8">
-      <div className="space-y-6">
+    <section
+      aria-label="Try it: a conversation that waits"
+      className="mx-auto w-full max-w-[33rem] rounded-t-full bg-surface px-6 pb-9 pt-[34%] sm:px-12 sm:pt-[9.5rem]"
+    >
+      <div className="space-y-5">
         <div>
-          <p className="text-sm text-on-night-soft">Sam, at the café</p>
-          <p className="mt-1 text-xl">Hi there! What can I get for you?</p>
+          <p className="text-sm text-ink-soft">Sam, at the café</p>
+          <p className="mt-1 font-display text-xl sm:text-2xl">Hi there! What can I get for you?</p>
         </div>
-        <div className="ml-auto w-fit max-w-[88%] rounded-[1.5rem] bg-on-night px-5 py-3.5 text-night">
-          <p className="text-sm opacity-75">You</p>
-          <p className="mt-0.5 text-lg leading-relaxed">
+        <div className="yours ml-auto w-fit max-w-[92%] rounded-[1.25rem] px-5 py-3.5">
+          <p className="text-sm text-ink-soft">You</p>
+          <p className="mt-0.5 font-display text-xl leading-relaxed">
             I’d like a
-            <span aria-hidden="true" className="mx-2 inline-block h-0.5 w-14 -translate-y-1 rounded-full bg-night/30 sm:w-20" />
+            <span aria-hidden="true" className="mx-2 inline-block h-0.5 w-14 -translate-y-1 rounded-full bg-ink/40 sm:w-20" />
             <span className="sr-only"> (a long pause) </span>
             flat white, please.
           </p>
@@ -50,29 +54,36 @@ export function PatienceDemo() {
         <div aria-live="polite" className="min-h-[3.75rem]">
           {stage === "replied" ? (
             <div className="rise">
-              <p className="text-sm text-on-night-soft">Sam</p>
-              <p className="mt-1 text-xl">Sure. What size would you like?</p>
+              <p className="text-sm text-ink-soft">Sam</p>
+              <p className="mt-1 font-display text-xl sm:text-2xl">Sure. What size would you like?</p>
             </div>
           ) : (
-            <p className="pt-3 text-on-night-soft">
+            <p className="pt-3 text-ink-soft">
               {stage === "waiting" ? "Sam is waiting. Leave it as long as you like." : "Sam is replying…"}
             </p>
           )}
         </div>
       </div>
-      <div className="mt-2 flex justify-center border-t border-night-line pt-6">
+      <div className="mt-3 flex justify-center">
         <button
           type="button"
           onClick={stage === "replied" ? () => setStage("waiting") : finish}
-          className="group flex flex-col items-center gap-2.5 rounded-3xl p-1 font-display text-lg font-semibold"
+          className="group flex flex-col items-center gap-2.5 rounded-3xl p-1 font-display text-xl font-semibold"
         >
-          <span
-            className={`flex size-24 items-center justify-center rounded-full transition-transform duration-150 group-active:scale-95 ${
-              stage === "waiting" ? "dot-fill text-white group-hover:scale-[1.04]" : "border-[3px] border-on-night"
-            }`}
-          >
-            {stage === "waiting" ? <Check aria-hidden="true" className="size-10" strokeWidth={2.5} /> : null}
-            {stage === "replied" ? <RotateCcw aria-hidden="true" className="size-8" /> : null}
+          <span className="relative flex w-40 justify-center pt-13">
+            {stage === "waiting" ? (
+              <span aria-hidden="true" className="arrive absolute inset-x-0 top-0">
+                <Arc className="held w-full" />
+              </span>
+            ) : null}
+            <span
+              className={`relative flex size-20 items-center justify-center rounded-full transition-transform duration-150 group-active:scale-95 ${
+                stage === "waiting" ? "bg-voice text-on-voice group-hover:bg-voice-deep" : "border-[3px] border-ink"
+              }`}
+            >
+              {stage === "waiting" ? <Check aria-hidden="true" className="size-9" strokeWidth={2.5} /> : null}
+              {stage === "replied" ? <RotateCcw aria-hidden="true" className="size-7" /> : null}
+            </span>
           </span>
           {stage === "waiting" ? "I’m finished" : stage === "replying" ? "Sam’s turn" : "Try it again"}
         </button>

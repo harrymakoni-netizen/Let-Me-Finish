@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/util";
 
-type Variant = "primary" | "secondary" | "quiet" | "night" | "danger";
+type Variant = "primary" | "secondary" | "quiet" | "voice" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold text-center select-none " +
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold text-center select-none " +
   "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 " +
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
@@ -17,10 +17,11 @@ const sizes: Record<Size, string> = {
 };
 
 const variants: Record<Variant, string> = {
-  primary: "bg-iris text-on-iris hover:bg-iris-deep",
-  secondary: "border border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunk",
-  quiet: "text-iris hover:bg-iris-wash",
-  night: "bg-on-night text-night hover:bg-white",
+  primary: "bg-sea text-on-sea hover:bg-sea-deep",
+  secondary: "border border-line-strong bg-ground text-ink hover:border-ink hover:bg-surface",
+  quiet: "text-sea hover:bg-sea-wash",
+  /** The one thing on a screen that is the person’s own move. */
+  voice: "bg-voice text-on-voice hover:bg-voice-deep",
   danger: "bg-danger text-on-danger hover:bg-danger-deep",
 };
 
@@ -89,7 +90,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        "inline-flex size-12 shrink-0 items-center justify-center rounded-full text-ink-soft",
+        "inline-flex size-12 shrink-0 items-center justify-center rounded-xl text-ink-soft",
         "transition-colors hover:bg-sunk hover:text-ink disabled:opacity-50",
         className,
       )}
@@ -106,7 +107,7 @@ export function TextButton({ className, type = "button", ...rest }: ComponentPro
     <button
       type={type}
       className={cx(
-        "inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[0.9375rem] font-semibold text-iris",
+        "inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[0.9375rem] font-semibold text-sea",
         "underline decoration-transparent underline-offset-4 hover:decoration-current",
         className,
       )}

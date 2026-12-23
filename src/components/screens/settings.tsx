@@ -34,7 +34,7 @@ export function SettingsScreen() {
           <ul className="flex flex-wrap gap-x-5 lg:sticky lg:top-10 lg:flex-col">
             {SECTIONS.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="inline-flex min-h-11 items-center font-semibold text-ink-soft hover:text-iris">
+                <a href={`#${s.id}`} className="inline-flex min-h-11 items-center font-semibold text-ink-soft hover:text-sea">
                   {s.label}
                 </a>
               </li>
@@ -50,7 +50,7 @@ export function SettingsScreen() {
           <YourData />
           <p className="px-1 pt-4 text-[0.9375rem] text-ink-soft">
             Let Me Finish isn’t a medical service and hasn’t been clinically validated.{" "}
-            <Link href="/privacy" className="font-semibold text-iris underline underline-offset-4">
+            <Link href="/privacy" className="font-semibold text-sea underline underline-offset-4">
               How your data is handled
             </Link>
           </p>

@@ -3,14 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Mic, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Stopped } from "@/components/brand";
+import { Mark } from "@/components/brand";
 import { ConsentCard } from "@/components/consent-card";
 import { Ratings } from "@/components/ratings";
-import { SeatingPlan } from "@/components/seating-plan";
+import { SceneArt } from "@/components/scene-art";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Segmented, TextArea } from "@/components/ui/form";
 import { BackLink, Callout } from "@/components/ui/layout";
-import { type Scenario } from "@/lib/content/scenarios";
+import { partnerNames, type Scenario } from "@/lib/content/scenarios";
 import {
   beginSession,
   resolveLaunch,
@@ -72,8 +72,8 @@ export function SessionScreen() {
 
   if (!launch) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-8">
-        <h1 className="text-4xl">That conversation isn’t here</h1>
+      <div className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-8 sm:py-28">
+        <h1 className="text-5xl">That conversation isn’t here</h1>
         <p className="mt-3 text-lg text-ink-soft">It may have been finished or removed. You can choose another scene.</p>
         <ButtonLink href="/talk" size="lg" className="mt-6">
           Choose a scene
@@ -151,28 +151,31 @@ function Session({ launch }: { launch: Launch }) {
 
   if (stage === "connecting") {
     const incoming = scenario.whoStarts === "user";
-    const who = scenario.partner.split(",")[0];
+    const who = partnerNames(scenario.partner).mid;
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-night px-6 py-16 text-center text-on-night">
-        <h1 className="text-4xl sm:text-5xl" role="status">
+      <div className="stage flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+        <h1 className="text-[min(2.625rem,13vw)] sm:text-6xl" role="status">
           {incoming ? "Your phone is ringing" : `Calling ${who}`}
         </h1>
-        <p className="mt-4 max-w-sm text-lg text-on-night-soft">
+        <p className="mt-5 max-w-sm text-lg text-ink-soft">
           {incoming ? "Answer when you’re ready. You’ll speak first." : "They’ll pick up in a moment and speak first."}
         </p>
         {incoming ? (
           <button
             type="button"
             onClick={answer}
-            className="mt-14 flex flex-col items-center gap-4 rounded-3xl p-2 font-display text-lg font-semibold"
+            className="mt-14 flex flex-col items-center gap-4 rounded-3xl p-2 font-display text-xl font-semibold"
           >
-            <span className="dot-fill flex size-28 items-center justify-center rounded-full text-white">
+            <span className="flex size-28 items-center justify-center rounded-full bg-voice text-on-voice">
               <Phone aria-hidden="true" className="size-10" />
             </span>
             Answer
           </button>
         ) : (
-          <span aria-hidden="true" className="mt-14 flex size-28 items-center justify-center rounded-full border-2 border-on-night-soft">
+          <span
+            aria-hidden="true"
+            className="mt-14 flex size-28 items-center justify-center rounded-full border-2 border-line-strong"
+          >
             <Phone className="size-10" />
           </span>
         )}
@@ -301,7 +304,7 @@ function ReadyPanel({
   const aiReachable = caps.ai === true && online;
   const partner: "ai" | "scripted" = aiReachable && aiConsent && !scriptedOnly ? "ai" : "scripted";
   const resuming = Boolean(launch.restore && launch.restore.messages.length > 0);
-  const partnerName = scenario.partner.split(",")[0];
+  const partnerName = partnerNames(scenario.partner);
 
   const beginLabel = resuming
     ? "Carry on"
@@ -312,37 +315,27 @@ function ReadyPanel({
       : "Start the conversation";
 
   return (
-    <div className="@container mx-auto w-full max-w-[68rem] px-4 pt-3 sm:px-8 lg:pb-16 lg:pt-8">
-      <BackLink href={backHref}>Back</BackLink>
-      <div className="mt-2 lg:mt-4 lg:grid lg:grid-cols-[1.15fr_1fr] lg:gap-x-14">
-        <div className="lg:row-span-2">
-          <SeatingPlan scenario={scenario} className="h-44 rounded-card sm:h-64" />
-          <h1 className="mt-7 break-words text-[min(2.5rem,13vw)] sm:text-6xl">
-            <Stopped>{tx(scenario.title)}</Stopped>
-          </h1>
-          <p className="mt-4 text-lg leading-relaxed text-ink-soft sm:text-xl">{tx(scenario.setting)}</p>
-          <p className="mt-4">
-            You’ll be talking with <strong className="font-semibold">{scenario.partner}</strong>. {sceneNote(scenario)}
+    <div className="@container flex w-full flex-1 flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">
+      {/* The scene is already waiting, on its stage. */}
+      <div className="stage flex flex-col px-4 pt-3 sm:px-8 lg:pl-[max(2rem,calc((100vw-74rem)/2+2rem))] lg:pr-14 lg:pt-6">
+        <div className="lg:sticky lg:top-6 lg:flex lg:min-h-[calc(100dvh-1.5rem)] lg:flex-col">
+          <BackLink href={backHref}>Back</BackLink>
+          <h1 className="mt-4 break-words text-[min(2.625rem,13vw)] sm:text-6xl lg:mt-8 xl:text-7xl">{tx(scenario.title)}</h1>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">
+            {tx(scenario.setting)}
           </p>
-          {scenario.tryThis.length > 0 && !resuming ? (
-            <section className="mt-9" aria-labelledby="ideas">
-              <h2 id="ideas" className="text-xl">
-                Ideas, if you want one
-              </h2>
-              <ul className="mt-3 space-y-2">
-                {scenario.tryThis.map((idea) => (
-                  <li key={idea} className="flex gap-3">
-                    <span aria-hidden="true" className="mt-2.5 size-2 shrink-0 rounded-full border-2 border-iris" />
-                    {tx(idea)}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+          <p className="mt-4 max-w-xl">
+            You’ll be talking with <strong className="font-semibold">{partnerName.full}</strong>. {sceneNote(scenario)}
+          </p>
+          <div className="mt-10 flex flex-1 items-end lg:min-h-56">
+            <SceneArt scenario={scenario} className="aspect-[5/3] w-full max-w-sm rounded-b-none max-sm:mx-auto lg:max-w-md" />
+          </div>
         </div>
+      </div>
 
-        <section className="mt-10 space-y-7 rounded-card bg-surface p-5 sm:p-8 lg:mt-0" aria-labelledby="how">
-          <h2 id="how" className="text-xl">
+      <div className="flex flex-col px-4 pt-9 sm:px-8 lg:pb-14 lg:pl-14 lg:pr-[max(2rem,calc((100vw-74rem)/2+2rem))] lg:pt-20">
+        <section className="space-y-7" aria-labelledby="how">
+          <h2 id="how" className="text-[1.75rem] sm:text-3xl">
             How you’ll take part
           </h2>
           {resuming ? (
@@ -364,9 +357,7 @@ function ReadyPanel({
           />
           {wanted === "voice" && !canSpeak ? (
             <Callout>
-              <p>
-                This browser can’t turn speech into text, so this conversation will be typed. Chrome, Edge and Safari can.
-              </p>
+              <p>This browser can’t turn speech into text, so this conversation will be typed. Chrome, Edge and Safari can.</p>
             </Callout>
           ) : null}
           {wanted === "voice" && canSpeak ? (
@@ -392,7 +383,7 @@ function ReadyPanel({
 
           <div>
             <Segmented<ListenerManner>
-              legend={`How ${partnerName} comes across`}
+              legend={`How ${partnerName.mid} comes across`}
               options={[
                 { id: "warm", label: "Warm" },
                 { id: "neutral", label: "Neutral" },
@@ -433,14 +424,30 @@ function ReadyPanel({
           </div>
         </section>
 
-        <div className="safe-bottom sticky bottom-0 -mx-4 mt-6 @max-xs:static bg-ground px-4 pt-3 sm:-mx-8 sm:px-8 lg:static lg:m-0 lg:mt-6 lg:p-0">
+        <div className="safe-bottom sticky bottom-0 -mx-4 mt-9 border-t border-line bg-ground px-4 pt-3 @max-xs:static @max-xs:border-0 sm:-mx-8 sm:px-8 lg:static lg:m-0 lg:mt-9 lg:border-0 lg:p-0">
           <Button size="lg" block onClick={() => onBegin({ mode, partner })}>
             {beginLabel}
           </Button>
           <p className="mt-3 text-center text-[0.9375rem] text-ink-soft max-lg:mb-1">
-            {turnRule(partnerName, mode === "voice" && autoEnd.enabled ? autoEnd.seconds : null)}
+            {turnRule(partnerName.start, mode === "voice" && autoEnd.enabled ? autoEnd.seconds : null)}
           </p>
         </div>
+
+        {scenario.tryThis.length > 0 && !resuming ? (
+          <section
+            className="mt-10 border-t border-line pt-8 max-lg:order-first max-lg:mb-10 max-lg:mt-0 max-lg:border-0 max-lg:pt-0"
+            aria-labelledby="ideas"
+          >
+            <h2 id="ideas" className="text-xl">
+              Ideas, if you want one
+            </h2>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-ink-soft marker:text-voice-art">
+              {scenario.tryThis.map((idea) => (
+                <li key={idea}>{tx(idea)}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </div>
   );
@@ -494,20 +501,20 @@ function WrapUp({
 
   return (
     <div className="flex-1">
-      <div className="bg-night px-4 py-14 text-on-night sm:px-8 sm:py-20">
-        <div className="mx-auto max-w-3xl">
-          <h1 ref={headingRef} tabIndex={-1} className="text-[min(2.75rem,13vw)] outline-none sm:text-7xl">
-            <Stopped>You saw it through</Stopped>
+      <div className="stage px-4 py-14 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-4xl">
+          <h1 ref={headingRef} tabIndex={-1} className="text-[min(3rem,14vw)] outline-none sm:text-7xl lg:text-8xl">
+            You saw it through
           </h1>
           {summary ? (
             <>
-              {/* One full stop for every turn they took. */}
-              <div aria-hidden="true" className="mt-9 flex flex-wrap gap-2.5">
+              {/* One fermata for every turn they took. */}
+              <div aria-hidden="true" className="mt-10 flex flex-wrap gap-x-4 gap-y-5">
                 {Array.from({ length: Math.min(summary.turns, 60) }, (_, i) => (
-                  <span key={i} className="dot-fill size-6 rounded-full" />
+                  <Mark key={i} className="w-14" />
                 ))}
               </div>
-              <p className="mt-6 max-w-lg text-lg leading-relaxed text-on-night-soft">
+              <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">
                 {tx(scenario.title)}. You took {summary.turns} {summary.turns === 1 ? "turn" : "turns"} in about {minutes}{" "}
                 {minutes === 1 ? "minute" : "minutes"}, at your own pace.
               </p>
@@ -517,12 +524,14 @@ function WrapUp({
       </div>
 
       <div className="px-4 py-10 sm:px-8 sm:py-14">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-4xl">
           <section aria-labelledby="felt">
             <h2 id="felt" className="text-2xl">
               How was that for you?
             </h2>
-            <p className="mt-1 text-ink-soft">Entirely optional, and only ever your own view. Nothing about your speech was measured.</p>
+            <p className="mt-1 text-ink-soft">
+              Entirely optional, and only ever your own view. Nothing about your speech was measured.
+            </p>
             <div className="mt-8 space-y-9">
               <Ratings about="moment" value={ratings} onChange={setRatings} />
               <TextArea

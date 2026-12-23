@@ -7,7 +7,7 @@ import { ratedMoments, seriesFor, situationsAttempted } from "@/lib/data";
 import { useData } from "@/lib/hooks";
 import type { RoleplaySession } from "@/lib/types";
 import { cx, formatDay } from "@/lib/util";
-import { SeatingPlan } from "../seating-plan";
+import { SceneArt } from "../scene-art";
 import { Trend } from "../trend";
 import { Button, ButtonLink } from "../ui/button";
 import { EmptyState, LinkRow, PageHeader, SectionTitle } from "../ui/layout";
@@ -37,20 +37,20 @@ export function ProgressScreen() {
       <PageHeader
         title="Progress"
         lead="What you’ve told us, over time. No scores, no streaks, no comparison with anyone. Numbers go up and down, and that’s ordinary."
-      />
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-[1.6fr_1fr_1fr]">
-        {counts.map((c) => (
-          <div
-            key={c.many}
-            className={cx("flex flex-col-reverse justify-end rounded-card p-6 sm:p-7", c.main ? "bg-night text-on-night" : "bg-surface")}
-          >
-            <dt className={cx("mt-2 leading-snug", c.main ? "text-on-night-soft" : "text-ink-soft")}>{c.n === 1 ? c.one : c.many}</dt>
-            <dd className="font-display text-6xl font-semibold leading-none tracking-tight">{c.n}</dd>
-          </div>
-        ))}
-      </dl>
+      >
+        <dl className="mt-10 grid grid-cols-1 gap-x-10 gap-y-6 sm:mt-14 sm:grid-cols-[1.4fr_1fr_1fr]">
+          {counts.map((c) => (
+            <div key={c.many} className="flex items-baseline gap-4 border-t border-line-strong pt-4 sm:flex-col sm:gap-1">
+              <dt className="order-2 leading-snug text-ink-soft sm:mt-2">{c.n === 1 ? c.one : c.many}</dt>
+              <dd className={cx("font-display font-semibold leading-none tracking-tight", c.main ? "text-6xl text-voice sm:text-8xl" : "text-5xl sm:text-8xl")}>
+                {c.n}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </PageHeader>
 
-      <section aria-labelledby="felt" className="mt-14">
+      <section aria-labelledby="felt">
         <SectionTitle id="felt" detail="From your check-ins, conversations and journeys.">
           How things have felt
         </SectionTitle>
@@ -81,7 +81,7 @@ export function ProgressScreen() {
                     href={`/progress/view?id=${r.id}`}
                     title={r.title}
                     detail={`${formatDay(r.endedAt)}, ${r.userTurns} ${r.userTurns === 1 ? "turn" : "turns"}`}
-                    lead={<SeatingPlan scenario={sceneOf(r)} className="h-14 w-20" />}
+                    lead={<SceneArt scenario={sceneOf(r)} className="h-14 w-24 rounded-b-sm" />}
                   />
                 </li>
               ))}

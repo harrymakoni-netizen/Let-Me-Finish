@@ -7,10 +7,10 @@ import { nextStep, stepsFor, type DailyStep } from "@/lib/daily";
 import { useApp, useData, useNow, useTx } from "@/lib/hooks";
 import type { DailySession, SelfRatings } from "@/lib/types";
 import { cx, dayOf, formatDay } from "@/lib/util";
-import { Stopped } from "../brand";
 import { Ratings } from "../ratings";
 import { Button, ButtonLink, TextButton } from "../ui/button";
-import { LinkRow, SectionTitle } from "../ui/layout";
+import { Band, LinkRow, SectionTitle, titleClass } from "../ui/layout";
+import { Arc, Mark } from "../brand";
 
 function greeting(hour: number) {
   if (hour < 5) return "Still up";
@@ -28,47 +28,75 @@ export function HomeScreen() {
   const session = useData((d) => d.daily.find((s) => s.day === day));
   const active = useData((d) => d.activeConversation);
   const journeys = useData((d) => d.journeys);
-  const open = [...journeys].reverse().filter((j) => j.stage !== "done").slice(0, 2);
+  const open = [...journeys]
+    .reverse()
+    .filter((j) => j.stage !== "done")
+    .slice(0, 2);
 
   return (
     <div>
-      <header className="mb-8 sm:mb-10">
-        <p className="text-ink-soft">
-          {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-        </p>
-        <h1 className="mt-1 break-words text-[min(2.5rem,13vw)] sm:text-6xl">
-          <Stopped>{`${greeting(now.getHours())}${name ? `, ${name}` : ""}`}</Stopped>
-        </h1>
-      </header>
+      <Band className="overflow-hidden lg:pb-20">
+        <div className="relative">
+          {/* The mark, at full size: your turn, held open. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-1/2 hidden w-[25rem] -translate-y-1/2 lg:block xl:w-[29rem]"
+          >
+            <Arc className="w-full text-surface" />
+            <span className="absolute -bottom-[14%] left-1/2 aspect-square w-[27%] -translate-x-1/2 rounded-full bg-voice" />
+          </div>
+          <div className="relative lg:max-w-[38rem]">
+            <p className="text-ink-soft">
+              {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+            </p>
+            <h1 className={cx(titleClass, "mt-2")}>
+              {greeting(now.getHours())}
+              {name ? `, ${name}` : ""}
+            </h1>
+            {session ? (
+              <p className="mt-5 text-lg text-ink-soft sm:text-xl">
+                {nextStep(session)
+                  ? "Pick up wherever you like. Any step can be skipped."
+                  : "That’s today done. Nothing else is expected of you."}
+              </p>
+            ) : (
+              <StartToday />
+            )}
+          </div>
+        </div>
+      </Band>
 
       {active ? <PickItUp title={active.custom?.title ?? getScenario(active.scenarioId)?.title ?? "Your conversation"} /> : null}
 
-      {session ? <TodaySession session={session} /> : <StartToday />}
-
-      <section aria-labelledby="ahead" className="mt-12">
-        <SectionTitle id="ahead">Coming up in real life</SectionTitle>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {open.map((j) => (
+      <div className={cx("grid grid-cols-1 gap-x-16 gap-y-14", session && "lg:grid-cols-[1.45fr_1fr]")}>
+        {session ? <TodaySession session={session} /> : null}
+        <section aria-labelledby="ahead">
+          <SectionTitle id="ahead">Coming up in real life</SectionTitle>
+          <div className={cx("grid grid-cols-1 gap-3", !session && "md:grid-cols-2")}>
+            {open.map((j) => (
+              <LinkRow
+                key={j.id}
+                href={`/journeys/view?id=${j.id}`}
+                title={j.title}
+                detail={`Next: ${STAGE[j.stage].toLowerCase()}`}
+                meta={j.targetDate ? formatDay(j.targetDate) : undefined}
+              />
+            ))}
+            {open.length < 2 ? (
+              <LinkRow
+                href="/journeys?new=1"
+                title={open.length ? "Plan another conversation" : "Plan a real conversation"}
+                detail="Prepare, rehearse, do it, look back."
+              />
+            ) : null}
             <LinkRow
-              key={j.id}
-              href={`/journeys/view?id=${j.id}`}
-              title={j.title}
-              detail={`Next: ${STAGE[j.stage].toLowerCase()}`}
-              meta={j.targetDate ? formatDay(j.targetDate) : undefined}
+              href="/card"
+              title="A card to show someone"
+              detail="Your own words, full screen, for when it’s easier to show than say."
             />
-          ))}
-          {open.length < 2 ? (
-            <LinkRow
-              href="/journeys?new=1"
-              title={open.length ? "Plan another conversation" : "Plan a real conversation"}
-              detail="Prepare, rehearse, do it, look back."
-            />
-          ) : null}
-          {open.length === 0 ? (
-            <LinkRow href="/card" title="A card to show someone" detail="Your own words, full screen, for when it’s easier to show than say." />
-          ) : null}
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
@@ -76,7 +104,7 @@ export function HomeScreen() {
 function PickItUp({ title }: { title: string }) {
   const tx = useTx();
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-card bg-iris-wash px-5 py-4 sm:px-7">
+    <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-card bg-sea-wash px-5 py-4 sm:px-7">
       <p>
         <span className="block font-semibold">You’re part-way through a conversation.</span>
         <span className="text-ink-soft">{tx(title)}. Everything you said is still there.</span>
@@ -96,32 +124,20 @@ function StartToday() {
     { length: "standard" as const, label: "Longer, 15–20 min" },
   ].sort((a, b) => Number(b.length === usual) - Number(a.length === usual));
   return (
-    <section aria-labelledby="today" className="relative overflow-hidden rounded-card bg-night px-6 py-9 text-on-night sm:px-12 sm:py-14">
-      {/* You, with the whole room to yourself. */}
-      <span
-        aria-hidden="true"
-        className="dot-fill absolute -bottom-24 -right-20 size-64 rounded-full max-sm:opacity-60 sm:-bottom-28 sm:-right-16 sm:size-96"
-      />
-      <div className="relative max-w-lg">
-        <h2 id="today" className="text-[2rem] sm:text-[2.75rem]">
-          A few minutes is enough.
-        </h2>
-        <p className="mt-4 max-w-md text-lg leading-relaxed text-on-night-soft">
-          Check in, try an exercise, have a conversation. Skip any part, stop at any time. There’s no streak to keep.
-        </p>
-        <div className="mt-8 flex flex-col items-start gap-3">
-          {options.map((o, i) => (
-            <Button
-              key={o.length}
-              size="lg"
-              variant={i === 0 ? "night" : "quiet"}
-              className={i === 0 ? undefined : "border border-night-line bg-night text-on-night hover:bg-night-raised"}
-              onClick={() => startDaily(o.length)}
-            >
-              {o.label}
-            </Button>
-          ))}
-        </div>
+    <section aria-labelledby="today" className="mt-6">
+      <h2 id="today" className="sr-only">
+        Today
+      </h2>
+      <p className="max-w-lg text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">
+        A few minutes is enough. Check in, try an exercise, have a conversation. Skip any part, stop at any time. There’s no
+        streak to keep.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        {options.map((o, i) => (
+          <Button key={o.length} size="lg" variant={i === 0 ? "voice" : "secondary"} onClick={() => startDaily(o.length)}>
+            {o.label}
+          </Button>
+        ))}
       </div>
     </section>
   );
@@ -136,13 +152,10 @@ function TodaySession({ session }: { session: DailySession }) {
   const openId = opened && session.steps[opened as DailyStep["id"]] === "todo" ? opened : current?.id;
 
   return (
-    <section aria-labelledby="today" className="rounded-card bg-surface p-5 sm:p-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-        <h2 id="today" className="text-2xl">
-          {current ? "Today" : "That’s today done"}
-        </h2>
-        <p className="text-ink-soft">{current ? "Any step can be skipped." : "Nothing else is expected of you."}</p>
-      </div>
+    <section aria-labelledby="today">
+      <h2 id="today" className="mb-5 text-[1.75rem] sm:text-3xl">
+        Today
+      </h2>
       <ol>
         {steps.map((step, i) => (
           <StepRow
@@ -160,7 +173,7 @@ function TodaySession({ session }: { session: DailySession }) {
         ))}
       </ol>
       {session.length === "short" && !current ? (
-        <TextButton className="mt-2" onClick={() => startDaily("standard")}>
+        <TextButton className="mt-3" onClick={() => startDaily("standard")}>
           Add two more steps
         </TextButton>
       ) : null}
@@ -189,17 +202,18 @@ function StepRow({
   const inPlace = !step.href;
 
   return (
-    <li className={cx("relative flex gap-4 sm:gap-5", !last && "pb-7")} aria-current={open ? "step" : undefined}>
-      {!last ? (
-        <span aria-hidden="true" className={cx("absolute bottom-0 left-[0.9375rem] top-8 w-0.5", settled ? "bg-iris" : "bg-line")} />
-      ) : null}
-      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center">
+    <li
+      className={cx("flex gap-4 border-t border-line py-5 sm:gap-6", last && "border-b", open && !settled && "sm:py-7")}
+      aria-current={open ? "step" : undefined}
+    >
+      <span aria-hidden="true" className="flex h-9 w-11 shrink-0 items-center justify-center">
+        {open && !settled ? <Mark className="w-11 text-sea" /> : null}
         <span
           className={cx(
             "flex items-center justify-center rounded-full",
-            open && !settled && "size-8 bg-iris",
-            !open && !settled && "size-4 border-2 border-line-strong",
-            status === "done" && "size-8 bg-iris-wash text-iris",
+            open && !settled && "hidden",
+            !open && !settled && "size-3.5 border-2 border-line-strong",
+            status === "done" && "size-8 bg-sea-wash text-sea",
             status === "skipped" && "size-8 bg-sunk text-ink-faint",
           )}
         >
@@ -211,7 +225,7 @@ function StepRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4">
           <div>
-            <h3 className="text-lg leading-8">{step.title}</h3>
+            <h3 className={cx("leading-9", open && !settled ? "text-2xl" : "text-xl")}>{step.title}</h3>
             <p className="text-[0.9375rem] text-ink-soft">
               {settled ? (status === "done" ? "Done" : "Skipped, which is fine") : `${step.detail} About ${step.minutes} min.`}
             </p>

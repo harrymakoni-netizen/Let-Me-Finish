@@ -13,7 +13,7 @@ export function ConsentDetails({ purpose }: { purpose: ConsentPurpose }) {
   const def = CONSENTS[purpose];
   return (
     <details>
-      <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-semibold text-iris">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-semibold text-sea">
         What this means<span className="sr-only">: {def.title}</span>
       </summary>
       <ul className="mb-3 mt-1 list-disc space-y-1.5 pl-5 text-[0.9375rem] text-ink-soft">
@@ -45,9 +45,9 @@ export function ConsentCard({
   if (granted) return null;
   const def = CONSENTS[purpose];
   return (
-    <section aria-label={def.title} className="rounded-field bg-iris-wash p-5">
+    <section aria-label={def.title} className="rounded-field bg-sea-wash p-5">
       <h3 className="flex items-center gap-2.5 text-lg">
-        <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-iris" />
+        <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-sea" />
         {def.title}
       </h3>
       <p className="mt-2">{tx(def.summary)}</p>

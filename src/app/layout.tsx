@@ -5,17 +5,16 @@ import { UI_PREFS_KEY } from "@/lib/data";
 import "./globals.css";
 
 const body = localFont({
-  src: "./fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  src: "./fonts/schibsted-grotesk-latin-wght-normal.woff2",
   variable: "--font-body",
-  weight: "200 800",
+  weight: "400 900",
   display: "swap",
 });
 
 const display = localFont({
-  src: "./fonts/mona-sans-latin-wdth-normal.woff2",
+  src: "./fonts/literata-latin-opsz-normal.woff2",
   variable: "--font-display-face",
   weight: "200 900",
-  declarations: [{ prop: "font-stretch", value: "75% 125%" }],
   display: "swap",
 });
 
@@ -40,8 +39,8 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   icons: {
     icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
@@ -51,9 +50,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // The top of every screen is the stage, in both themes.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f3fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d0b1e" },
+    { media: "(prefers-color-scheme: light)", color: "#004a43" },
+    { media: "(prefers-color-scheme: dark)", color: "#003530" },
   ],
 };
 

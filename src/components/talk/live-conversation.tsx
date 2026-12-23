@@ -15,15 +15,17 @@ import {
   SkipForward,
   Square,
   StickyNote,
+  UserRound,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { Arc } from "@/components/brand";
 import { ReportDialog } from "@/components/report-dialog";
 import { SupportPanel } from "@/components/support-panel";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Callout } from "@/components/ui/layout";
 import { SUPPORT_OPTIONS, labelFor } from "@/lib/content/options";
-import type { Scenario } from "@/lib/content/scenarios";
+import { partnerNames, type Scenario } from "@/lib/content/scenarios";
 import type { ConversationController } from "@/lib/conversation/controller";
 import type { MachineState } from "@/lib/conversation/machine";
 import { ASIDE_PREFIX } from "@/lib/conversation/machine";
@@ -41,10 +43,10 @@ export function turnRule(partnerName: string, autoEndSeconds: number | null): st
 /**
  * The live conversation.
  *
- * One rule shapes this screen: the dot at the bottom is always the person's
- * next move. Solid means the moment is theirs; hollow means the partner has
- * it. While their turn is open the dot is "I'm finished", and nothing else on
- * the page can end their turn.
+ * One rule shapes this screen: the mark at the bottom is always the person's
+ * next move. An arc held over a solid dot means the moment is theirs; a hollow
+ * dot means the partner has it. While their turn is open the dot is "I'm
+ * finished", and nothing else on the page can end their turn.
  */
 export function LiveConversation({
   controller,
@@ -67,7 +69,7 @@ export function LiveConversation({
   const [report, setReport] = useState<{ open: boolean; context?: string }>({ open: false });
   const [notesOpen, setNotesOpen] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
-  const partnerName = scenario.partner.split(",")[0];
+  const { start: partnerName, isName } = partnerNames(scenario.partner);
 
   usePauseWhenHidden(controller);
   useKeepAwake(m.phase !== "ended" && !m.paused);
@@ -83,16 +85,22 @@ export function LiveConversation({
   const streaming = m.phase === "ai_responding" && m.reply && !m.reply.complete ? m.reply.text : "";
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="stage flex flex-1 flex-col">
       {/* Pause and End stay within reach however long the conversation gets. */}
       <header className="@container sticky top-0 z-10 border-b border-line bg-ground">
-        <div className="mx-auto flex w-full max-w-[68rem] items-center justify-between gap-3 px-4 py-2.5 @max-xs:flex-col @max-xs:items-stretch @max-xs:gap-0.5 @max-xs:py-1.5 sm:px-8">
+        <div className="mx-auto flex w-full max-w-[74rem] items-center justify-between gap-3 px-4 py-2.5 @max-xs:flex-col @max-xs:items-stretch @max-xs:gap-0.5 @max-xs:py-1.5 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink font-display font-semibold max-sm:hidden"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink font-display text-lg font-semibold text-ground max-sm:hidden"
             >
-              {scenario.channel === "phone" ? <Phone className="size-4" /> : partnerName.charAt(0).toUpperCase()}
+              {scenario.channel === "phone" ? (
+                <Phone className="size-4" />
+              ) : isName ? (
+                partnerName.charAt(0)
+              ) : (
+                <UserRound className="size-5" />
+              )}
             </span>
             <div className="min-w-0">
               <h1 className="truncate text-base leading-snug! @max-xs:sr-only sm:text-lg">{tx(scenario.title)}</h1>
@@ -124,7 +132,7 @@ export function LiveConversation({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[68rem] flex-1 lg:gap-12 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[74rem] flex-1 lg:gap-12 lg:px-8">
         <div className="flex min-w-0 flex-1 flex-col px-4 sm:px-8 lg:px-0">
           {view.notice ? (
             <Callout tone="note" role="status" className="mt-4">
@@ -151,7 +159,9 @@ export function LiveConversation({
                 message={message}
                 partnerName={partnerName}
                 onFlag={() => setReport({ open: true, context: message.text })}
-                onEdit={canEditLast && message.id === lastUserId ? () => setEditing({ id: message.id, text: message.text }) : undefined}
+                onEdit={
+                  canEditLast && message.id === lastUserId ? () => setEditing({ id: message.id, text: message.text }) : undefined
+                }
                 editing={editing?.id === message.id ? editing.text : null}
                 onEditChange={(text) => setEditing((e) => (e ? { ...e, text } : e))}
                 onEditCancel={() => setEditing(null)}
@@ -164,7 +174,7 @@ export function LiveConversation({
             {streaming ? (
               <div className="max-w-[34rem]" aria-hidden="true">
                 <p className="text-sm text-ink-soft">{partnerName}</p>
-                <p className="mt-1 text-xl leading-relaxed">{streaming}</p>
+                <p className="mt-1 font-display text-[1.375rem] leading-relaxed sm:text-2xl sm:leading-relaxed">{streaming}</p>
               </div>
             ) : null}
             {view.supportSuggested ? <SupportPanel /> : null}
@@ -206,7 +216,7 @@ function HeaderButton({ icon, label, className, ...rest }: { icon: ReactNode; la
     <button
       type="button"
       className={cx(
-        "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:bg-sunk hover:text-ink sm:px-4",
+        "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:bg-surface hover:text-ink sm:px-4",
         className,
       )}
       {...rest}
@@ -246,7 +256,7 @@ function Notes({ scenario, journeyId }: { scenario: Scenario; journeyId?: string
           <h2 className="text-base">Your words</h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {words.map((w) => (
-              <li key={w.id} className="max-w-full break-words rounded-[1.25rem] bg-iris-wash px-3 py-1 text-[0.9375rem] font-semibold">
+              <li key={w.id} className="yours max-w-full break-words rounded-lg px-3 py-1 text-[0.9375rem] font-semibold">
                 {w.text}
               </li>
             ))}
@@ -264,9 +274,7 @@ function Notes({ scenario, journeyId }: { scenario: Scenario; journeyId?: string
         </div>
       ) : null}
       {!aim && !words.length && !scenario.tryThis.length ? (
-        <p className="text-ink-soft">
-          Words you save in Practice, and the plan from a journey, will be here beside you.
-        </p>
+        <p className="text-ink-soft">Words you save in Practice, and the plan from a journey, will be here beside you.</p>
       ) : null}
     </div>
   );
@@ -297,7 +305,7 @@ function Line({
     return (
       <div className={cx("rise max-w-[34rem]", message.aside && "rounded-field bg-sunk px-5 py-4")}>
         <p className="text-sm text-ink-soft">{message.aside ? "Stepping out of the scene" : partnerName}</p>
-        <p className="mt-1 whitespace-pre-wrap break-words text-xl leading-relaxed">
+        <p className="mt-1 whitespace-pre-wrap break-words font-display text-[1.375rem] leading-relaxed sm:text-2xl sm:leading-relaxed">
           {message.aside ? text.charAt(0).toUpperCase() + text.slice(1) : text}
         </p>
         <button
@@ -313,7 +321,7 @@ function Line({
     );
   }
   return (
-    <div className="rise ml-auto max-w-[min(30rem,88%)] rounded-[1.5rem] bg-iris-wash px-5 py-3.5">
+    <div className="yours rise ml-auto w-fit max-w-[min(32rem,88%)] rounded-[1.25rem] px-5 py-3.5">
       <p className="text-sm text-ink-soft">You{message.edited ? ", corrected" : ""}</p>
       {editing !== null ? (
         <div>
@@ -339,12 +347,12 @@ function Line({
         </div>
       ) : (
         <>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-lg leading-relaxed">{message.text}</p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words font-display text-xl leading-relaxed">{message.text}</p>
           {onEdit ? (
             <button
               type="button"
               onClick={onEdit}
-              className="-mb-1 -ml-2 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-left text-sm font-semibold text-iris hover:bg-surface"
+              className="-mb-1 -ml-2 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-left text-sm font-semibold text-sea hover:bg-surface"
             >
               <Pencil aria-hidden="true" className="size-3.5 shrink-0" />
               That’s not what I said
@@ -356,34 +364,43 @@ function Line({
   );
 }
 
-/** The one big control. Solid when the moment is yours, hollow when it is theirs. */
+/**
+ * The one big control: the fermata itself. While the turn is yours the arc is
+ * held over a solid dot; while it is theirs the arc is gone and the dot hollow.
+ */
 function Dot({
   solid = true,
-  halo,
+  held,
   small,
   icon,
   children,
   className,
   ...rest
-}: { solid?: boolean; halo?: boolean; small?: boolean; icon: ReactNode; children: ReactNode } & ComponentProps<"button">) {
+}: { solid?: boolean; held?: boolean; small?: boolean; icon: ReactNode; children: ReactNode } & ComponentProps<"button">) {
   return (
     <button
       type="button"
       className={cx(
-        "group flex shrink-0 flex-col items-center gap-2 rounded-3xl p-1 font-display font-semibold leading-tight",
+        "group flex shrink-0 flex-col items-center rounded-3xl p-1 font-display font-semibold leading-tight",
         "aria-disabled:cursor-not-allowed",
-        small ? "text-[0.9375rem] @max-xs:flex-row @max-xs:gap-3" : "text-lg @max-xs:gap-1 @max-xs:text-[0.9375rem]",
+        small ? "gap-2 text-base @max-xs:flex-row @max-xs:gap-3" : "gap-2.5 text-xl @max-xs:gap-1 @max-xs:text-base",
         className,
       )}
       {...rest}
     >
-      <span className={cx("relative flex items-center justify-center", small ? "size-[4.5rem] @max-xs:size-14" : "size-24 @max-xs:size-[4.5rem]", halo && "halo")}>
+      <span className={cx("relative flex justify-center", held && "w-40 pt-13 @max-xs:w-28 @max-xs:pt-9")}>
+        {held ? (
+          <span aria-hidden="true" className="arrive absolute inset-x-0 top-0">
+            <Arc className="held w-full" />
+          </span>
+        ) : null}
         <span
           className={cx(
-            "relative flex size-full items-center justify-center rounded-full transition-transform duration-150 group-active:scale-95",
+            "relative flex items-center justify-center rounded-full transition-transform duration-150 group-active:scale-95",
+            small ? "size-[4.5rem] @max-xs:size-14" : "size-20 @max-xs:size-16",
             solid
-              ? "dot-fill text-white group-hover:scale-[1.04] group-aria-disabled:scale-100 group-aria-disabled:bg-line group-aria-disabled:bg-none group-aria-disabled:text-ink-faint"
-              : "border-[3px] border-ink bg-ground text-ink group-hover:bg-sunk",
+              ? "bg-voice text-on-voice group-hover:bg-voice-deep group-aria-disabled:bg-surface group-aria-disabled:text-ink-faint"
+              : "border-[3px] border-ink text-ink group-hover:bg-surface",
           )}
         >
           {icon}
@@ -469,7 +486,11 @@ function TurnPanel({
       <>
         {status("Paused. The microphone is off.", "Everything you’ve said so far is still here.")}
         <div className="mt-4 flex justify-center">
-          <Dot ref={primaryRef} icon={<Play aria-hidden="true" className="size-9" />} onClick={() => controller.dispatch({ type: "RESUME" })}>
+          <Dot
+            ref={primaryRef}
+            icon={<Play aria-hidden="true" className="size-9" />}
+            onClick={() => controller.dispatch({ type: "RESUME" })}
+          >
             Resume
           </Dot>
         </div>
@@ -621,7 +642,7 @@ function TurnPanel({
           autoEnd.enabled ? turnRule(partnerName, autoEnd.seconds) : "Silence never ends your turn. Only “I’m finished” does.",
         )}
         {/* Reversed, so a long turn keeps its newest words in view. */}
-        <div className="mt-3 flex max-h-40 min-h-[4.25rem] flex-col-reverse overflow-y-auto rounded-field bg-surface px-5 py-4 text-lg leading-relaxed @max-xs:max-h-28 @max-xs:py-3">
+        <div className="mt-3 flex max-h-40 min-h-[4.25rem] flex-col-reverse overflow-y-auto rounded-field bg-surface px-5 py-4 font-display text-xl leading-relaxed @max-xs:max-h-28 @max-xs:py-3">
           {!showWords ? (
             <p className="text-ink-faint">Your words are being heard, and stay hidden while you speak.</p>
           ) : heard ? (
@@ -645,7 +666,7 @@ function TurnPanel({
           </div>
           <Dot
             ref={primaryRef}
-            halo
+            held
             icon={<Check aria-hidden="true" className="size-10" strokeWidth={2.5} />}
             aria-describedby={hintId}
             onClick={() => controller.dispatch({ type: "FINISH_TURN" })}

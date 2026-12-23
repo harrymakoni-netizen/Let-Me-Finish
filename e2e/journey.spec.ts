@@ -78,6 +78,22 @@ test("personal words are kept and sit beside the conversation", async ({ page })
   await expect(page.getByRole("dialog").getByText("Cappuccino")).toBeVisible();
 });
 
+test("a lesson starts you at the top of each part, and remembers what you thought", async ({ page }) => {
+  await seed(page, person());
+  await page.goto("/practice/view?id=disclosure");
+  await page.getByRole("button", { name: "Begin" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  // Between steps the button stays put, so a keyboard can carry straight on.
+  await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "I’m finished" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "How was that?" })).toBeFocused();
+  await page.getByRole("button", { name: "Useful" }).click();
+  await expect.poll(() => saved(page)).toContain('"verdict":"useful"');
+});
+
 test("the card shows the person’s own words", async ({ page }) => {
   await seed(page, person());
   await page.goto("/card");

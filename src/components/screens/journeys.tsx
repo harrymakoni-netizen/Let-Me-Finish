@@ -14,7 +14,7 @@ import { Ratings } from "../ratings";
 import { Button, ButtonLink, TextButton } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { ChoiceCards, ChoiceChips, Select, TextArea, TextInput } from "../ui/form";
-import { Callout, Card, EmptyState, PageHeader, SectionTitle, Track } from "../ui/layout";
+import { Callout, Card, NotHere, PageHeader, SectionTitle, Track } from "../ui/layout";
 
 const STAGES = ["prepare", "rehearse", "attempt", "reflect", "done"] as const;
 const STOPS = ["Prepare", "Rehearse", "Do it", "Look back"] as const;
@@ -56,8 +56,8 @@ export function JourneyList() {
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {done.map((j) => (
               <li key={j.id}>
-                <Link href={`/journeys/view?id=${j.id}`} className="flex h-full items-start gap-3 rounded-card bg-surface p-5 transition-shadow hover:shadow-lift">
-                  <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-iris" strokeWidth={3} />
+                <Link href={`/journeys/view?id=${j.id}`} className="flex h-full items-start gap-3 rounded-card bg-surface p-5 transition-colors hover:bg-sea-wash">
+                  <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-sea" strokeWidth={3} />
                   <span className="min-w-0">
                     <span className="block break-words font-display text-lg font-semibold leading-snug">{j.title}</span>
                     <span className="mt-1 block text-[0.9375rem] text-ink-soft">
@@ -78,10 +78,10 @@ function JourneyRow({ j }: { j: Journey }) {
   return (
     <Link
       href={`/journeys/view?id=${j.id}`}
-      className="grid grid-cols-1 items-center gap-5 rounded-card bg-surface p-5 transition-shadow duration-200 hover:shadow-lift sm:p-7 md:grid-cols-[1fr_1.1fr] md:gap-10"
+      className="grid grid-cols-1 items-center gap-6 rounded-card bg-surface p-5 transition-colors duration-200 hover:bg-sea-wash sm:p-8 md:grid-cols-[1fr_1.1fr] md:gap-10"
     >
       <span className="min-w-0">
-        <span className="block break-words font-display text-xl font-semibold leading-snug">{j.title}</span>
+        <span className="block break-words font-display text-2xl font-semibold leading-snug">{j.title}</span>
         {j.targetDate ? <span className="mt-1 block text-ink-soft">{formatDay(j.targetDate)}</span> : null}
       </span>
       <Track stages={STOPS} current={STAGES.indexOf(j.stage)} />
@@ -167,9 +167,9 @@ export function JourneyView() {
   const j = useData((d) => d.journeys.find((x) => x.id === id));
   if (!j)
     return (
-      <EmptyState title="That journey isn’t here" action={<ButtonLink href="/journeys">See your journeys</ButtonLink>}>
+      <NotHere title="That journey isn’t here" action={<ButtonLink href="/journeys">See your journeys</ButtonLink>}>
         It may have been deleted, or saved on another device.
-      </EmptyState>
+      </NotHere>
     );
   return <JourneyFlow key={j.id} j={j} />;
 }
@@ -185,13 +185,14 @@ function JourneyFlow({ j }: { j: Journey }) {
   const previous = STAGES[STAGES.indexOf(j.stage) - 1];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader
         title={j.title}
         back={{ href: "/journeys", label: "Journeys" }}
         lead={[j.targetDate ? formatDay(j.targetDate) : null, scene ? `Rehearsing with “${scene}”` : null].filter(Boolean).join(". ") || undefined}
-      />
-      <Track stages={STOPS} current={STAGES.indexOf(j.stage)} className="mb-8" />
+      >
+        <Track stages={STOPS} current={STAGES.indexOf(j.stage)} className="mt-10 max-w-xl" />
+      </PageHeader>
 
       {j.stage === "prepare" ? <Prepare j={j} /> : null}
       {j.stage === "rehearse" ? <Rehearse j={j} /> : null}
@@ -319,7 +320,7 @@ function Attempt({ j }: { j: Journey }) {
       </div>
       <p className="mt-6 text-[0.9375rem] text-ink-soft">
         If it would help to show something first, there’s{" "}
-        <Link href="/card" className="font-semibold text-iris underline underline-offset-4">
+        <Link href="/card" className="font-semibold text-sea underline underline-offset-4">
           a card you can hold up
         </Link>
         .

@@ -14,12 +14,17 @@ A person's turn stays open through silence, blocks, repetitions and speech-engin
 - **A card to show someone** (`/card`): your own words, full screen, for when showing is easier than saying.
 - **Support** opens for anyone, before any setting up.
 - **Privacy**: local-first; recording never stored; separate versioned consents (microphone, AI, transcripts); retention windows; export, import, delete everything.
-- **Accessibility**: keyboard, skip link, native dialogs, text up to 150% (checked for overflow at 320px wide), reduced motion, high contrast, text-only mode; axe checks on every main screen in light and dark, run with `npm run test:e2e`. There is no CI workflow yet.
+- **Accessibility**: keyboard, skip link, native dialogs, text up to 150% (checked for overflow at 320px wide), reduced motion, high contrast (ours, and the system's own colours), text-only mode; axe checks on every main screen in light and dark, run with `npm run test:e2e`. There is no CI workflow yet.
 - **Offline**: the service worker saves every screen on the first visit, so they open without a connection; API calls and addresses that carry your own ids are never cached.
 - **Supabase schema** with row-level security (`supabase/migrations`), tested on real Postgres: users cannot read or write each other's rows.
 
 ## The design
-You are a solid dot; everyone else is a hollow one. The dot is the full stop at the end of each heading, your place in each scene's seating plan, the button that ends your turn, and one mark for every turn you took. Colours, type and shape live as tokens in `src/app/globals.css`. Headings are set in Mona Sans; everything you read is set in Atkinson Hyperlegible Next.
+The mark is a **fermata**, the sign in written music that means *hold this for as long as you like*, while the whole orchestra waits. The arc is the waiting. The dot is you. The same shape is the button that ends your turn (the arc lifts away while someone else is speaking), the window onto each scene, the path through a journey, and one small mark for every turn you took.
+
+- **Colour.** Sea green is the colour of the stuttering awareness ribbon. Pink is the person using the app: their place in a scene, their words, and, on the green stage, whatever is theirs to press.
+- **Tokens.** Colours and shape live in `src/app/globals.css`. Anything inside `.stage` picks up its own set of values, so every component works on the green without a variant. `src/app/theme.test.ts` checks the contrast of each pairing in every theme.
+- **Type.** Headings, and anything said aloud, are set in Literata, a face made for reading. The interface is set in Schibsted Grotesk. Both are bundled, under open licences.
+- **Icons.** `node design/make-icons.mjs` redraws every app icon and the favicon from the mark.
 
 ## Run it
 ```bash

@@ -48,15 +48,24 @@ export function Trend({
       </p>
       <div className="mt-4" aria-hidden="true">
         <p className="text-sm text-ink-faint">5, {high.toLowerCase()}</p>
-        <div className="relative my-1.5 h-32 touch-pan-y" onPointerMove={find} onPointerDown={find} onPointerLeave={() => setNear(null)}>
+        <div
+          className="relative my-1.5 h-32 touch-pan-y"
+          onPointerMove={find}
+          onPointerDown={find}
+          onPointerLeave={() => setNear(null)}
+        >
           {[1, 2, 3, 4, 5].map((v) => (
             <span key={v} className="absolute inset-x-0 h-px bg-line" style={{ top: `${y(v)}%` }} />
           ))}
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="absolute inset-0 size-full overflow-visible text-sea forced-color-adjust-auto"
+          >
             <polyline
               points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")}
               fill="none"
-              stroke="var(--iris)"
+              stroke="currentColor"
               strokeWidth="2"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -68,7 +77,7 @@ export function Trend({
             <span
               key={`${p.at}-${i}`}
               className={cx(
-                "absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-iris ring-2 ring-surface",
+                "absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-voice-art ring-2 ring-surface",
                 i === near ? "size-4" : "size-2.5",
               )}
               style={{ left: `${x(i)}%`, top: `${y(p.value)}%` }}
@@ -78,7 +87,7 @@ export function Trend({
         <p className="text-sm text-ink-faint">1, {low.toLowerCase()}</p>
       </div>
       <details className="mt-3">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-semibold text-iris">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-semibold text-sea">
           Show as a table<span className="sr-only">: {title}</span>
         </summary>
         <table className="mt-1 w-full text-left text-[0.9375rem]">

@@ -3,146 +3,242 @@
 /* ---------------------------------------------------------------------------
    Let Me Finish — design tokens
 
-   One idea runs through everything: the full stop. Only the person speaking
-   can place it, so the dot stands for them. It closes every heading, marks
-   where they are on a path, shows their seat in each scene and is the button
-   that ends their turn. A solid dot is yours; a hollow one is someone else's.
+   The mark is a fermata, the sign in written music that means "hold this for
+   as long as you like; everyone else waits". The arc is the waiting. The dot
+   underneath is you.
 
-   The colours are taken from the app icon: midnight, violet, orchid, azure.
+   Sea green is the colour of the stuttering awareness ribbon. Pink is the
+   person using the app: their place in a scene, their words, their turn.
    --------------------------------------------------------------------------- */
 
 :root {
   color-scheme: light;
-
-  --ground: #f3f3fa;
-  --surface: #ffffff;
-  --sunk: #e8e7f3;
-  --ink: #17142f;
-  --ink-soft: #474463;
-  --ink-faint: #5f5c7d;
-  --line: #dad8e8;
-  --line-strong: #827e9e;
-
-  --iris: #4b36d6;
-  --iris-deep: #3724ae;
-  --iris-wash: #e7e3ff;
-  --on-iris: #ffffff;
-
-  --orchid-wash: #f6e4f8;
-  --azure-wash: #dce9ff;
-  --cyan-wash: #d8f1f7;
-
-  --warn: #7a4a00;
-  --warn-wash: #fbf0d8;
-  --danger: #a3264a;
-  --danger-deep: #841a39;
-  --danger-wash: #fde6ec;
+  --ground: #fdfefd;
+  --surface: #eef5f2;
+  --sunk: #dfebe6;
+  --ink: #0a2925;
+  --ink-soft: #3a5852;
+  --ink-faint: #506b65;
+  --line: #cfdfd9;
+  --line-strong: #66827b;
+  --sea: #00594f;
+  --sea-deep: #003f38;
+  --sea-wash: #d2ebe3;
+  --on-sea: #ffffff;
+  --voice: #ff9ec4;
+  --voice-deep: #ff86b5;
+  --on-voice: #3b0a21;
+  --voice-ink: #bb1f62;
+  --voice-art: #e24482;
+  --warn: #6d4700;
+  --warn-wash: #fbeec9;
+  --danger: #ae2215;
+  --danger-deep: #8a170c;
+  --danger-wash: #fde3de;
   --on-danger: #ffffff;
-
-  --focus: #4b36d6;
-  --lift: 0 1px 2px rgb(23 20 47 / 0.05), 0 12px 32px -16px rgb(23 20 47 / 0.18);
+  --focus: #00594f;
+  --lift: 0 1px 2px rgb(10 41 37 / 0.05), 0 14px 32px -18px rgb(10 41 37 / 0.28);
+  /* Scene windows look out on daylight, or on dusk in the dark theme, whatever
+     they are hung on. */
+  --art-you: #e24482;
+  --art-them: #00594f;
+  --art-ink: #0a2925;
+  --art-paper: #fdfefd;
+  --art-everyday: #cfeae1;
+  --art-phone: #cfe9ee;
+  --art-work: #fbe9b7;
 }
 
-/* The night panel keeps its own colours in both themes. */
-:root {
-  --night: #15122f;
-  --night-raised: #211d45;
-  --night-line: rgb(244 242 255 / 0.16);
-  --on-night: #f4f2ff;
-  --on-night-soft: #b7b2d6;
-  --night-iris: #a99bff;
-  --dot-gradient: linear-gradient(140deg, #a34fe0 0%, #5b45e8 48%, #2470e8 100%);
+/* The stage: a deep green room, in both themes. Everything placed on it picks
+   up these values, so any component works there without a variant. */
+.stage {
+  --ground: #004a43;
+  --surface: #0a5a52;
+  --sunk: #003a34;
+  --ink: #eff9f5;
+  --ink-soft: #bcdbd3;
+  --ink-faint: #b0d2ca;
+  --line: #23706a;
+  --line-strong: #8ab9ae;
+  --sea: #ffb3d1;
+  --sea-deep: #ffcce0;
+  --sea-wash: #0c564d;
+  --on-sea: #3b0a21;
+  --voice: #ff9ec4;
+  --voice-deep: #ffb3d1;
+  --on-voice: #3b0a21;
+  --voice-ink: #ff9ec4;
+  --voice-art: #ff9ec4;
+  --warn: #ffdc8f;
+  --warn-wash: #4a4714;
+  --danger: #ffc0b5;
+  --danger-deep: #ffd6ce;
+  --danger-wash: #6b2f25;
+  --on-danger: #330904;
+  --focus: #ffcce0;
+  color: var(--ink);
+  background-color: var(--ground);
 }
 
 /* Dark values, shared by the explicit setting and the system preference. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-
-  --ground: #0d0b1e;
-  --surface: #17142f;
-  --sunk: #110f26;
-  --ink: #f2f0ff;
-  --ink-soft: #c3bfde;
-  --ink-faint: #a29dc2;
-  --line: #2b2750;
-  --line-strong: #7a75a0;
-
-  --iris: #a394ff;
-  --iris-deep: #bdb2ff;
-  --iris-wash: #2a2359;
-  --on-iris: #120e2e;
-
-  --orchid-wash: #3a1f45;
-  --azure-wash: #172c55;
-  --cyan-wash: #11353f;
-
+  --ground: #071a18;
+  --surface: #0f2a26;
+  --sunk: #17362f;
+  --ink: #eaf6f2;
+  --ink-soft: #b0cbc3;
+  --ink-faint: #94b3aa;
+  --line: #1f4039;
+  --line-strong: #6b9187;
+  --sea: #86dac7;
+  --sea-deep: #a8e8d9;
+  --sea-wash: #17453d;
+  --on-sea: #04221e;
+  --voice: #ff9ec4;
+  --voice-deep: #ffb3d1;
+  --on-voice: #3b0a21;
+  --voice-ink: #ff9ec4;
+  --voice-art: #ff9ec4;
   --warn: #f3cd7e;
-  --warn-wash: #3a2d10;
-  --danger: #ff9db4;
-  --danger-deep: #ffb9ca;
-  --danger-wash: #471a2a;
-  --on-danger: #2b0712;
-
-  --night: #1b1739;
-  --night-raised: #28234f;
-  --focus: #bdb2ff;
-  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --warn-wash: #3a2f0f;
+  --danger: #ffab9e;
+  --danger-deep: #ffc6bd;
+  --danger-wash: #4d1c15;
+  --on-danger: #330904;
+  --focus: #a8e8d9;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 32px -18px rgb(0 0 0 / 0.7);
+  --art-you: #ff9ec4;
+  --art-them: #86dac7;
+  --art-ink: #eaf6f2;
+  --art-paper: #071a18;
+  --art-everyday: #17453d;
+  --art-phone: #143c44;
+  --art-work: #3a2b4b;
 }
-
+:root[data-theme="dark"] .stage {
+  --ground: #003530;
+  --surface: #08453f;
+  --sunk: #002924;
+  --ink: #eff9f5;
+  --ink-soft: #bcdbd3;
+  --ink-faint: #b0d2ca;
+  --line: #17564f;
+  --line-strong: #8ab9ae;
+  --sea: #ffb3d1;
+  --sea-deep: #ffcce0;
+  --sea-wash: #0e5049;
+  --on-sea: #3b0a21;
+  --voice: #ff9ec4;
+  --voice-deep: #ffb3d1;
+  --on-voice: #3b0a21;
+  --voice-ink: #ff9ec4;
+  --voice-art: #ff9ec4;
+  --warn: #ffdc8f;
+  --warn-wash: #4a4714;
+  --danger: #ffc0b5;
+  --danger-deep: #ffd6ce;
+  --danger-wash: #6b2f25;
+  --on-danger: #330904;
+  --focus: #ffcce0;
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-
-    --ground: #0d0b1e;
-    --surface: #17142f;
-    --sunk: #110f26;
-    --ink: #f2f0ff;
-    --ink-soft: #c3bfde;
-    --ink-faint: #a29dc2;
-    --line: #2b2750;
-    --line-strong: #7a75a0;
-
-    --iris: #a394ff;
-    --iris-deep: #bdb2ff;
-    --iris-wash: #2a2359;
-    --on-iris: #120e2e;
-
-    --orchid-wash: #3a1f45;
-    --azure-wash: #172c55;
-    --cyan-wash: #11353f;
-
+    --ground: #071a18;
+    --surface: #0f2a26;
+    --sunk: #17362f;
+    --ink: #eaf6f2;
+    --ink-soft: #b0cbc3;
+    --ink-faint: #94b3aa;
+    --line: #1f4039;
+    --line-strong: #6b9187;
+    --sea: #86dac7;
+    --sea-deep: #a8e8d9;
+    --sea-wash: #17453d;
+    --on-sea: #04221e;
+    --voice: #ff9ec4;
+    --voice-deep: #ffb3d1;
+    --on-voice: #3b0a21;
+    --voice-ink: #ff9ec4;
+    --voice-art: #ff9ec4;
     --warn: #f3cd7e;
-    --warn-wash: #3a2d10;
-    --danger: #ff9db4;
-    --danger-deep: #ffb9ca;
-    --danger-wash: #471a2a;
-    --on-danger: #2b0712;
-
-    --night: #1b1739;
-    --night-raised: #28234f;
-    --focus: #bdb2ff;
-    --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+    --warn-wash: #3a2f0f;
+    --danger: #ffab9e;
+    --danger-deep: #ffc6bd;
+    --danger-wash: #4d1c15;
+    --on-danger: #330904;
+    --focus: #a8e8d9;
+    --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 32px -18px rgb(0 0 0 / 0.7);
+    --art-you: #ff9ec4;
+    --art-them: #86dac7;
+    --art-ink: #eaf6f2;
+    --art-paper: #071a18;
+    --art-everyday: #17453d;
+    --art-phone: #143c44;
+    --art-work: #3a2b4b;
+  }
+  :root:not([data-theme]) .stage {
+    --ground: #003530;
+    --surface: #08453f;
+    --sunk: #002924;
+    --ink: #eff9f5;
+    --ink-soft: #bcdbd3;
+    --ink-faint: #b0d2ca;
+    --line: #17564f;
+    --line-strong: #8ab9ae;
+    --sea: #ffb3d1;
+    --sea-deep: #ffcce0;
+    --sea-wash: #0e5049;
+    --on-sea: #3b0a21;
+    --voice: #ff9ec4;
+    --voice-deep: #ffb3d1;
+    --on-voice: #3b0a21;
+    --voice-ink: #ff9ec4;
+    --voice-art: #ff9ec4;
+    --warn: #ffdc8f;
+    --warn-wash: #4a4714;
+    --danger: #ffc0b5;
+    --danger-deep: #ffd6ce;
+    --danger-wash: #6b2f25;
+    --on-danger: #330904;
+    --focus: #ffcce0;
   }
 }
 
 /* Higher contrast: stronger text and boundaries, on request or by system setting. */
-:root[data-contrast="more"] {
+:root[data-contrast="more"],
+:root[data-contrast="more"] .stage {
   --ink-soft: var(--ink);
   --ink-faint: var(--ink);
   --line: var(--line-strong);
   --line-strong: var(--ink);
-  --on-night-soft: var(--on-night);
-  --night-line: var(--on-night);
 }
 @media (prefers-contrast: more) {
-  :root:not([data-contrast="normal"]) {
+  :root:not([data-contrast="normal"]),
+  :root:not([data-contrast="normal"]) .stage {
     --ink-soft: var(--ink);
     --ink-faint: var(--ink);
     --line: var(--line-strong);
     --line-strong: var(--ink);
-    --on-night-soft: var(--on-night);
-    --night-line: var(--on-night);
   }
+}
+
+/* Your own words: a pale pink page of their own, wherever they appear. */
+.yours.yours.yours {
+  --ink: #3b0a21;
+  --ink-soft: #6a2344;
+  --ink-faint: #6a2344;
+  --sea: #6a1440;
+  --sea-deep: #4d0c2d;
+  --sea-wash: #ffe9f1;
+  --on-sea: #ffffff;
+  --surface: #fff3f8;
+  --sunk: #ffd0e2;
+  --line-strong: #8f3a63;
+  --focus: #6a1440;
+  color: var(--ink);
+  background-color: #ffc9de;
 }
 
 @theme inline {
@@ -154,13 +250,15 @@
   --color-ink-faint: var(--ink-faint);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-iris: var(--iris);
-  --color-iris-deep: var(--iris-deep);
-  --color-iris-wash: var(--iris-wash);
-  --color-on-iris: var(--on-iris);
-  --color-orchid-wash: var(--orchid-wash);
-  --color-azure-wash: var(--azure-wash);
-  --color-cyan-wash: var(--cyan-wash);
+  --color-sea: var(--sea);
+  --color-sea-deep: var(--sea-deep);
+  --color-sea-wash: var(--sea-wash);
+  --color-on-sea: var(--on-sea);
+  --color-voice: var(--voice);
+  --color-voice-deep: var(--voice-deep);
+  --color-on-voice: var(--on-voice);
+  --color-voice-ink: var(--voice-ink);
+  --color-voice-art: var(--voice-art);
   --color-warn: var(--warn);
   --color-warn-wash: var(--warn-wash);
   --color-danger: var(--danger);
@@ -168,19 +266,13 @@
   --color-danger-wash: var(--danger-wash);
   --color-on-danger: var(--on-danger);
   --color-focus: var(--focus);
-  --color-night: var(--night);
-  --color-night-raised: var(--night-raised);
-  --color-night-line: var(--night-line);
-  --color-on-night: var(--on-night);
-  --color-on-night-soft: var(--on-night-soft);
-  --color-night-iris: var(--night-iris);
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-display-face), var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-lift: var(--lift);
-  --radius-card: 1.5rem;
-  --radius-field: 1rem;
+  --radius-card: 1.25rem;
+  --radius-field: 0.75rem;
 }
 
 /* ---------------------------------------------------------------------------
@@ -207,25 +299,27 @@ body {
   min-height: 100dvh;
 }
 
-/* Headings are set wide: these are words that take up the room they need. */
+/* Headings, and anything said aloud, are set in a face made for reading. */
 h1,
 h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  font-stretch: 114%;
-  letter-spacing: -0.022em;
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
+  /* Browsers drop joined letters from tightened text, and "finish" needs its "fi". */
+  font-variant-ligatures: common-ligatures;
+  font-feature-settings: "liga";
 }
 h1,
 h2,
 h3 {
   font-weight: 600;
-  line-height: 1.14;
+  line-height: 1.2;
 }
 h1 {
-  font-stretch: 120%;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
 }
 
 /* `text-wrap` would undo the single line that `truncate` asks for. */
@@ -245,14 +339,9 @@ h1 {
 h1:focus-visible {
   outline: none;
 }
-.bg-night :focus-visible,
-.bg-night:focus-visible {
-  outline-color: var(--night-iris);
-}
-
 ::selection {
-  background: var(--iris);
-  color: var(--on-iris);
+  background: var(--sea);
+  color: var(--on-sea);
 }
 
 a {
@@ -282,50 +371,33 @@ a {
 }
 
 /* ---------------------------------------------------------------------------
-   The dot
+   The stage and the arc
    --------------------------------------------------------------------------- */
 
-/* The full stop at the end of a heading. It arrives a moment after the words. */
-.stop {
-  display: inline-block;
-  width: 0.2em;
-  height: 0.2em;
-  margin-left: 0.07em;
-  border-radius: 50%;
-  background: var(--iris);
-  animation: stop-land 420ms cubic-bezier(0.2, 1.4, 0.4, 1) 260ms both;
-}
-.bg-night .stop {
-  background: var(--night-iris);
-}
-@keyframes stop-land {
-  from {
-    transform: translateY(-0.5em) scale(0);
-    opacity: 0;
-  }
+/* A band of stage that reaches both edges of the window from inside a column. */
+.band {
+  border-image: conic-gradient(var(--ground) 0 0) fill 0 / 0 / 0 100vw;
 }
 
-@utility dot-fill {
-  background-image: var(--dot-gradient);
+/* Your turn is held open: the arc rises and settles, very slowly. It never
+   reacts to sound, and never counts down. */
+.held {
+  transform-origin: 50% 100%;
+  animation: held 6s ease-in-out infinite;
 }
-
-/* Your turn is open: a slow, steady halo. It never reacts to sound. */
-.halo::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--iris);
-  opacity: 0.18;
-  animation: halo 4.8s ease-in-out infinite;
-}
-@keyframes halo {
-  0%,
-  100% {
-    transform: scale(1.06);
-  }
+@keyframes held {
   50% {
-    transform: scale(1.32);
+    transform: scale(1.07);
+  }
+}
+/* Your turn begins: the arc comes down over the dot. */
+.arrive {
+  animation: arrive 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
   }
 }
 
@@ -352,7 +424,7 @@ a {
   margin-top: 0.375rem;
 }
 .prose-lmf li::marker {
-  color: var(--iris);
+  color: var(--sea);
 }
 
 /* Native dialog */
@@ -364,24 +436,24 @@ dialog.lmf-dialog {
   padding: 0;
   width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
-  box-shadow: 0 32px 80px -16px rgb(9 7 26 / 0.5);
+  box-shadow: 0 32px 80px -16px rgb(3 20 18 / 0.5);
   margin: auto;
 }
 dialog.lmf-dialog[open] {
   animation: rise 220ms ease-out both;
 }
 dialog.lmf-dialog::backdrop {
-  background: rgb(9 7 26 / 0.6);
+  background: rgb(3 20 18 / 0.6);
 }
 
 input[type="range"] {
-  accent-color: var(--iris);
+  accent-color: var(--sea);
   min-height: 2.75rem;
   width: 100%;
 }
 input[type="checkbox"],
 input[type="radio"] {
-  accent-color: var(--iris);
+  accent-color: var(--sea);
 }
 
 @keyframes rise {
@@ -394,12 +466,24 @@ input[type="radio"] {
   animation: rise 260ms ease-out both;
 }
 
-/* Windows high-contrast mode drops backgrounds, so draw the dots as outlines. */
+/* Where the system chooses every colour, whatever is filled or chosen still has to
+   look it, and nothing of ours may sit behind the system's text. */
 @media (forced-colors: active) {
-  .stop,
-  .dot-fill {
-    background: CanvasText;
+  .band {
+    /* Not the shorthand: the minifier empties "border-image: none". */
+    border-image-source: none;
+  }
+  :is(.bg-voice, .bg-voice-art, .bg-sea, .bg-ink, .bg-line-strong, .bg-danger) {
     forced-color-adjust: none;
+    background-color: CanvasText;
+    color: Canvas;
+  }
+  [aria-disabled="true"] .bg-voice {
+    background-color: GrayText;
+  }
+  nav [aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
   }
 }
 

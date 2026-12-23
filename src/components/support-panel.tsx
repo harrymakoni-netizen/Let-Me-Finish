@@ -13,8 +13,8 @@ function ContactRow({ contact }: { contact: Contact }) {
       <span className="block text-ink-soft">{contact.name}</span>
       <span className="mt-0.5 flex items-center gap-2 font-display text-lg font-semibold leading-snug">
         {contact.action}
-        {external ? <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-iris" /> : null}
-        {contact.href?.startsWith("tel") ? <Phone aria-hidden="true" className="size-4 shrink-0 text-iris" /> : null}
+        {external ? <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-sea" /> : null}
+        {contact.href?.startsWith("tel") ? <Phone aria-hidden="true" className="size-4 shrink-0 text-sea" /> : null}
       </span>
       {contact.detail ? <span className="mt-1 block text-[0.9375rem] text-ink-soft">{contact.detail}</span> : null}
     </>
@@ -54,9 +54,9 @@ export function SupportPanel() {
   const regionLabel = REGION_OPTIONS.find((r) => r.id === region)?.label;
 
   return (
-    <section aria-labelledby="support-panel-title" className="rounded-card bg-iris-wash p-5 sm:p-7">
+    <section aria-labelledby="support-panel-title" className="rounded-card bg-sea-wash p-5 sm:p-7">
       <h2 id="support-panel-title" className="flex items-center gap-2.5 text-xl">
-        <LifeBuoy aria-hidden="true" className="size-5 shrink-0 text-iris" />
+        <LifeBuoy aria-hidden="true" className="size-5 shrink-0 text-sea" />
         You don’t have to carry this alone
       </h2>
       <p className="mt-2">
@@ -75,7 +75,7 @@ export function SupportPanel() {
         <ContactList contacts={support.crisis} />
       </div>
       <p className="mt-4">
-        <Link href="/support" className="font-semibold text-iris underline underline-offset-4">
+        <Link href="/support" className="font-semibold text-sea underline underline-offset-4">
           More support, and other countries
         </Link>
       </p>
