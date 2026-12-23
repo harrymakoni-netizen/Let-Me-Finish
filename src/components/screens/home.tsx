@@ -250,12 +250,7 @@ function StepRow({
             ) : null}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {step.href ? (
-                <>
-                  <ButtonLink href={step.href}>{step.action}</ButtonLink>
-                  <Button variant="quiet" onClick={() => onSet("done")}>
-                    Mark as done
-                  </Button>
-                </>
+                <ButtonLink href={step.href}>{step.action}</ButtonLink>
               ) : (
                 <Button
                   onClick={() => {
@@ -267,9 +262,17 @@ function StepRow({
                   Save
                 </Button>
               )}
-              <Button variant="quiet" onClick={() => onSet("skipped")}>
-                Skip
-              </Button>
+              {/* On a phone these take a line of their own, lined up with the button above. */}
+              <div className={cx("flex flex-wrap", step.href && "max-sm:-ml-5 max-sm:w-full")}>
+                {step.href ? (
+                  <Button variant="quiet" onClick={() => onSet("done")}>
+                    Mark as done
+                  </Button>
+                ) : null}
+                <Button variant="quiet" onClick={() => onSet("skipped")}>
+                  Skip
+                </Button>
+              </div>
             </div>
           </div>
         ) : null}

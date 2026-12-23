@@ -117,8 +117,13 @@ export function LiveConversation({
             </span>
             <div className="min-w-0">
               <h1 className="truncate text-base leading-snug! @max-xs:sr-only sm:text-lg">{tx(scenario.title)}</h1>
-              <p className="truncate text-sm text-ink-soft">
-                {partnerName}, {view.partner === "ai" ? "AI partner" : "scripted partner"}
+              <p className="flex text-sm text-ink-soft">
+                <span className="truncate">{partnerName}</span>
+                {/* Whether this is an AI or a script is never the part that gets cut off. */}
+                <span className="shrink-0">
+                  , {view.partner === "ai" ? "AI" : "scripted"}
+                  <span className={cx(view.partner !== "ai" && "max-sm:hidden")}> partner</span>
+                </span>
               </p>
             </div>
           </div>
