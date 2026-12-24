@@ -47,3 +47,7 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# making the voices
+/scripts/voices/models/
+__pycache__/

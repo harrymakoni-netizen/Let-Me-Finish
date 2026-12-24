@@ -1,0 +1,9 @@
+# Python 3.12 or newer, with ffmpeg installed.
+numpy==2.5.5
+scipy==1.18.1
+librosa==1.1.0
+onnx==1.24.0
+onnxruntime==1.32.0
+misaki==0.7.4
+phonemizer-fork==3.3.2
+espeakng-loader==0.2.4

@@ -15,7 +15,13 @@ function ContactRow({ contact, plate }: { contact: Contact; plate: string }) {
   const body = (
     <>
       <span className="block text-ink-soft">{contact.name}</span>
-      <span className="mt-0.5 flex items-center gap-2 font-display text-lg font-semibold leading-snug">
+      {/* A hyphen added at the end of a line would look like part of a web address. */}
+      <span
+        className={cx(
+          "mt-0.5 flex items-center gap-2 font-display text-lg font-semibold leading-snug",
+          external && "hyphens-none",
+        )}
+      >
         {contactAction(contact)}
         {external ? <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-sea" /> : null}
         {contact.href?.startsWith("tel") ? <Phone aria-hidden="true" className="size-4 shrink-0 text-sea" /> : null}

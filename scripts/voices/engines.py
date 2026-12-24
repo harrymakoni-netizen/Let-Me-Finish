@@ -1,0 +1,101 @@
+"""The two voice engines. Both are small neural models that run on this computer: nothing is sent anywhere."""
+
+import json
+import os
+import re
+import struct
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+
+MODELS = Path(os.environ.get("LMF_VOICE_MODELS", Path(__file__).parent / "models"))
+THREADS = int(os.environ.get("LMF_VOICE_THREADS", "2"))
+
+
+def session(path) -> ort.InferenceSession:
+    options = ort.SessionOptions()
+    options.intra_op_num_threads, options.inter_op_num_threads, options.log_severity_level = THREADS, 1, 3
+    return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+
+class Kokoro:
+    """Kokoro-82M: English, Spanish, French, Italian and Portuguese. Reads phonemes."""
+
+    rate = 24000
+
+    def __init__(self):
+        self.model = session(MODELS / "kokoro/model.onnx")
+        tokens = json.loads((MODELS / "kokoro/tokenizer.json").read_text("utf8"))
+        self.vocab = tokens.get("model", tokens).get("vocab", tokens)
+        self.voices = {}
+
+    def style(self, recipe: str) -> np.ndarray:
+        """"bf_emma", or a mix such as "bf_lily*0.5+bf_alice*0.5"."""
+        if recipe not in self.voices:
+            parts = [part.partition("*") for part in recipe.split("+")]
+            read = lambda name: np.fromfile(MODELS / f"kokoro/voices/{name}.bin", dtype=np.float32).reshape(-1, 1, 256)
+            self.voices[recipe] = sum(read(name) * float(share or 1) for name, _, share in parts)
+        return self.voices[recipe]
+
+    def say(self, phonemes: str, voice: str, speed: float, lean: int = 0) -> np.ndarray:
+        """Each voice has a slightly different manner for every length of line. `lean` borrows a neighbour's."""
+        unknown = {c for c in phonemes if c not in self.vocab}
+        if unknown - {"\u200d", "-"}:
+            print(f"  no sound for {unknown} in {phonemes}")
+        ids = [self.vocab[c] for c in phonemes if c in self.vocab]
+        assert 0 < len(ids) <= 500, f"{len(ids)} phonemes is too many to say in one go"
+        tokens, style, pace = (i.name for i in self.model.get_inputs())
+        feed = {
+            tokens: np.array([[0, *ids, 0]], dtype=np.int64),
+            style: self.style(voice)[min(max(len(ids) + lean, 0), 509)].astype(np.float32),
+            pace: np.array([speed], dtype=np.float32),
+        }
+        return self.model.run(None, feed)[0].squeeze()
+
+
+class Supertonic:
+    """Supertonic 3: German, and the voices Kokoro has too few of. Reads plain text, and every seed is another take."""
+
+    STEPS = 10
+
+    def __init__(self):
+        folder = MODELS / "supertonic"
+        names = ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")
+        self.duration, self.text, self.flow, self.vocoder = (session(folder / f"{n}.onnx") for n in names)
+        config = json.loads((folder / "tts.json").read_text("utf8"))
+        self.index = np.fromfile(folder / "unicode_indexer.bin", dtype=np.int32)
+        raw = (folder / "voice.bin").read_bytes()
+        shape, floats = struct.unpack("<6q", raw[:48]), np.frombuffer(raw[48:], dtype=np.float32)
+        size = shape[0] * shape[1] * shape[2]
+        self.timbre, self.rhythm = floats[:size].reshape(shape[:3]), floats[size:].reshape(shape[3:])
+        self.rate = config["ae"]["sample_rate"]
+        self.chunk = config["ae"]["base_chunk_size"] * config["ttl"]["chunk_compress_factor"]
+        self.width = config["ttl"]["latent_dim"] * config["ttl"]["chunk_compress_factor"]
+
+    @staticmethod
+    def prepare(text: str, lang: str) -> str:
+        text = unicodedata.normalize("NFKD", text)
+        text = text.translate(str.maketrans({"–": "-", "—": "-", "“": '"', "”": '"', "„": '"', "«": '"', "»": '"', "‘": "'", "’": "'"}))
+        text = re.sub(r"\s+", " ", text).strip()
+        return f"<{lang}>{text if re.search(r'[.!?…]\W*$', text) else text + '.'}</{lang}>"
+
+    def say(self, text: str, voice: int, lang: str, speed: float, seed: int) -> np.ndarray:
+        ids = self.index[[ord(c) for c in self.prepare(text, lang)]].astype(np.int64)[None]
+        words = {"text_ids": ids, "text_mask": np.ones((1, 1, ids.shape[1]), dtype=np.float32)}
+        timbre, rhythm = self.timbre[voice : voice + 1].copy(), self.rhythm[voice : voice + 1].copy()
+        samples = int(self.duration.run(None, {**words, "style_dp": rhythm})[0].max() / speed * self.rate)
+        meaning = self.text.run(None, {**words, "style_ttl": timbre})[0]
+        length = (samples + self.chunk - 1) // self.chunk
+        x = np.random.default_rng(seed).standard_normal((1, self.width, length)).astype(np.float32)
+        still = {
+            "text_emb": meaning,
+            "style_ttl": timbre,
+            "text_mask": words["text_mask"],
+            "latent_mask": np.ones((1, 1, length), dtype=np.float32),
+            "total_step": np.array([self.STEPS], dtype=np.float32),
+        }
+        for step in range(self.STEPS):
+            x = self.flow.run(None, {"noisy_latent": x, "current_step": np.array([step], dtype=np.float32), **still})[0]
+        return self.vocoder.run(None, {"latent": x})[0].squeeze()[:samples]

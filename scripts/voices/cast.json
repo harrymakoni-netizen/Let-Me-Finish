@@ -1,0 +1,66 @@
+{
+  "en-GB": {
+    "guide": { "voice": "bf_lily", "speed": 0.88 },
+    "woman": { "voice": "bf_emma", "speed": 0.92 },
+    "woman2": { "voice": "bf_isabella", "speed": 0.92 },
+    "man": { "voice": "bm_george*0.5+bm_fable*0.5", "speed": 0.97 },
+    "man2": { "voice": "bm_lewis", "speed": 0.95 },
+    "girl": { "voice": "bf_lily*0.5+bf_alice*0.5", "smaller": 1.18, "speed": 0.9 },
+    "boy": { "voice": "bf_lily*0.6+bm_fable*0.4", "smaller": 1.28, "speed": 0.9 }
+  },
+  "en-US": {
+    "guide": { "voice": "af_sarah", "speed": 0.88 },
+    "woman": { "voice": "af_heart", "speed": 0.9 },
+    "woman2": { "voice": "af_kore", "speed": 0.92 },
+    "man": { "voice": "am_fenrir", "speed": 0.85 },
+    "man2": { "voice": "am_onyx*0.5+am_michael*0.5", "speed": 0.93 },
+    "girl": { "voice": "af_jessica", "smaller": 1.15, "speed": 0.85 },
+    "boy": { "voice": "af_jessica*0.6+am_puck*0.4", "smaller": 1.25, "speed": 0.85 }
+  },
+  "es-ES": {
+    "guide": { "voice": "ef_dora*0.6+if_sara*0.4", "speed": 0.9 },
+    "woman": { "voice": "ef_dora", "speed": 0.95 },
+    "woman2": { "voice": "ef_dora*0.6+af_kore*0.4", "smaller": 0.96, "speed": 0.95 },
+    "man": { "voice": "em_alex*0.7+im_nicola*0.3", "smaller": 1.04, "speed": 0.95 },
+    "man2": { "voice": "em_alex*0.5+im_nicola*0.5", "smaller": 0.96, "speed": 0.95 },
+    "girl": { "voice": "ef_dora*0.5+if_sara*0.5", "smaller": 1.2, "speed": 0.9 },
+    "boy": { "voice": "ef_dora*0.4+if_sara*0.3+im_nicola*0.3", "smaller": 1.28, "speed": 0.9 }
+  },
+  "es-419": "es-ES",
+  "fr-FR": {
+    "guide": { "engine": "supertonic", "voice": 2, "speed": 0.95 },
+    "woman": { "voice": "ff_siwis", "speed": 0.92 },
+    "woman2": { "engine": "supertonic", "voice": 4, "speed": 0.97 },
+    "man": { "engine": "supertonic", "voice": 8, "speed": 1 },
+    "man2": { "engine": "supertonic", "voice": 6, "speed": 0.97 },
+    "girl": { "voice": "ff_siwis", "smaller": 1.15, "speed": 0.9 },
+    "boy": { "engine": "supertonic", "voice": 3, "smaller": 1.12, "speed": 0.95 }
+  },
+  "pt-BR": {
+    "guide": { "voice": "pf_dora*0.6+if_sara*0.4", "speed": 0.9 },
+    "woman": { "voice": "pf_dora", "speed": 0.95 },
+    "woman2": { "engine": "supertonic", "voice": 2, "speed": 1 },
+    "man": { "voice": "pm_alex", "speed": 0.95 },
+    "man2": { "voice": "pm_alex*0.5+im_nicola*0.5", "smaller": 0.97, "speed": 0.95 },
+    "girl": { "voice": "pf_dora*0.5+if_sara*0.5", "smaller": 1.2, "speed": 0.9 },
+    "boy": { "voice": "pf_dora*0.6+pm_alex*0.4", "smaller": 1.28, "speed": 0.9 }
+  },
+  "it-IT": {
+    "guide": { "voice": "if_sara*0.6+ef_dora*0.4", "speed": 0.9 },
+    "woman": { "voice": "if_sara", "speed": 0.95 },
+    "woman2": { "voice": "if_sara*0.5+ef_dora*0.5", "smaller": 0.94, "speed": 0.95 },
+    "man": { "engine": "supertonic", "voice": 8, "speed": 1 },
+    "man2": { "voice": "im_nicola", "speed": 0.95 },
+    "girl": { "voice": "if_sara", "smaller": 1.12, "speed": 0.9 },
+    "boy": { "voice": "if_sara*0.6+im_nicola*0.4", "smaller": 1.28, "speed": 0.9 }
+  },
+  "de-DE": {
+    "guide": { "engine": "supertonic", "voice": 2, "speed": 0.95 },
+    "woman": { "engine": "supertonic", "voice": 4, "speed": 0.97 },
+    "woman2": { "engine": "supertonic", "voice": 0, "speed": 0.97 },
+    "man": { "engine": "supertonic", "voice": 8, "speed": 1 },
+    "man2": { "engine": "supertonic", "voice": 6, "speed": 0.97 },
+    "girl": { "engine": "supertonic", "voice": 3, "smaller": 1.1, "speed": 0.95 },
+    "boy": { "engine": "supertonic", "voice": 4, "smaller": 1.18, "speed": 0.95 }
+  }
+}
