@@ -87,7 +87,7 @@ export function ProgressScreen() {
                     href={`/progress/view?id=${r.id}`}
                     title={conversationTitle(r, tx)}
                     detail={`${formatDay(r.endedAt)}, ${count(r.userTurns, "{n} turn", "{n} turns")}`}
-                    lead={<SceneArt scenario={sceneOf(r)} className="h-14 w-24 rounded-b-sm" />}
+                    lead={<SceneArt scenario={sceneOf(r)} className="h-14 w-24 rounded-b-sm @max-xs:h-9.5 @max-xs:w-16" />}
                   />
                 </li>
               ))}

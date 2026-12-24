@@ -192,7 +192,7 @@ function JourneyFlow({ j }: { j: Journey }) {
       <PageHeader
         title={j.title}
         back={{ href: "/journeys", label: t("Journeys") }}
-        lead={[j.targetDate ? formatDay(j.targetDate) : null, scene ? t("Rehearsing with “{scene}”", { scene }) : null].filter(Boolean).join(". ") || undefined}
+        lead={[j.targetDate ? formatDay(j.targetDate) : null, scene ? t("Rehearsing with “{scene}”", { scene }) : null].filter(Boolean).join(". ").replace("..", ".") || undefined}
       >
         <Track stages={STOPS.map((s) => t(s))} current={STAGES.indexOf(j.stage)} className="mt-10 max-w-xl" />
       </PageHeader>

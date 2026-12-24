@@ -237,7 +237,7 @@ export function Track({ stages, current, className }: { stages: readonly string[
                 className={cx(
                   "mt-1.5 block pr-2 text-sm leading-tight",
                   // Where there is no room for every name, only the current one shows.
-                  state === "here" ? "font-semibold text-ink" : "text-ink-faint @max-2xs:sr-only",
+                  state === "here" ? "font-semibold text-ink" : "text-ink-faint @max-xs:sr-only",
                 )}
               >
                 {stage}

@@ -145,7 +145,7 @@ export function Welcome() {
           )}
         >
           <div className="lg:self-center lg:pb-20">
-            <h1 className="-ml-[0.04em] break-words text-[clamp(3.5rem,15vw,8.5rem)] leading-[0.92] lg:text-[clamp(5.5rem,9.2vw,8.75rem)]">
+            <h1 className="-ml-[0.04em] break-words text-[clamp(min(3.5rem,17vw),15vw,8.5rem)] leading-[0.92] lg:text-[clamp(5.5rem,9.2vw,8.75rem)]">
               {t("Let me finish")}
             </h1>
             <p className="mt-8 max-w-lg text-xl leading-relaxed text-ink-soft sm:text-2xl sm:leading-relaxed">
@@ -230,27 +230,29 @@ export function Welcome() {
                   </h3>
                   <p className="mt-3 max-w-lg text-lg leading-relaxed text-ink-soft">{t(who.text)}</p>
                 </div>
-                <ul className="grid grid-cols-3 gap-x-3 sm:gap-x-8">
-                  {who.scenes.map((id) => {
-                    const scene = getScenario(id);
-                    if (!scene) return null;
-                    return (
-                      <li key={id}>
-                        <SceneArt scenario={scene} className="aspect-[5/3]" />
-                        <p
-                          className={cx(
-                            "mt-3 break-words font-display font-semibold leading-tight sm:mt-4 sm:text-xl sm:leading-tight",
-                            // Long words need somewhere to break under a small picture. English has few enough.
-                            "[hyphenate-limit-chars:9_4_4]",
-                            currentLanguage() === "en" ? "max-sm:hyphens-auto" : "hyphens-auto",
-                          )}
-                        >
-                          {tx(scene.title)}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="@container">
+                  <ul className="grid grid-cols-3 gap-x-3 @max-xs:grid-cols-1 @max-xs:gap-y-4 sm:gap-x-8">
+                    {who.scenes.map((id) => {
+                      const scene = getScenario(id);
+                      if (!scene) return null;
+                      return (
+                        <li key={id} className="@max-xs:flex @max-xs:items-center @max-xs:gap-4">
+                          <SceneArt scenario={scene} className="aspect-[5/3] @max-xs:w-24 @max-xs:shrink-0" />
+                          <p
+                            className={cx(
+                              "mt-3 min-w-0 break-words font-display font-semibold leading-tight @max-xs:mt-0 sm:mt-4 sm:text-xl sm:leading-tight",
+                              // Long words need somewhere to break under a small picture. English has few enough.
+                              "[hyphenate-limit-chars:9_4_4]",
+                              currentLanguage() === "en" ? "max-sm:hyphens-auto" : "hyphens-auto",
+                            )}
+                          >
+                            {tx(scene.title)}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </section>
             ))}
           </div>

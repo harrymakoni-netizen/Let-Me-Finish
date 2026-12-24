@@ -107,7 +107,7 @@ export function LiveConversation({
     <div className="stage flex flex-1 flex-col">
       {/* Pause and End stay within reach however long the conversation gets. */}
       <header className="pinned @container sticky top-0 z-10 border-b border-line bg-ground cramped:static">
-        <div className="mx-auto flex w-full max-w-[74rem] items-center justify-between gap-3 gutter py-2.5 @max-xs:flex-col @max-xs:items-stretch @max-xs:gap-0.5 @max-xs:py-1.5 short:py-1">
+        <div className="mx-auto flex w-full max-w-[74rem] items-center justify-between gap-3 gutter py-2.5 @max-[21.5rem]:flex-col @max-[21.5rem]:items-stretch @max-[21.5rem]:gap-0.5 @max-[21.5rem]:py-1.5 short:py-1">
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
@@ -122,9 +122,12 @@ export function LiveConversation({
               )}
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-base leading-snug! @max-xs:sr-only sm:text-lg">{words.title}</h1>
-              <p className="flex gap-2 text-sm text-ink-soft">
-                <span className="truncate">{partnerName}</span>
+              {/* A phone has room for what this scene is called or for who you are talking to, and that matters more. */}
+              <h1 className="truncate text-base leading-snug! @max-md:sr-only sm:text-lg">{words.title}</h1>
+              <p className="flex flex-wrap gap-x-2 text-sm text-ink-soft">
+                <span className="@md:truncate @max-md:line-clamp-3 @max-md:w-full @max-md:text-[0.9375rem] @max-md:font-semibold @max-md:leading-snug @max-md:text-ink">
+                  {partnerName}
+                </span>
                 {/* Whether this is an AI or a script is never the part that gets cut off. */}
                 {view.partner === "ai" ? (
                   <span className="shrink-0 text-ink-faint">{t("AI partner")}</span>
@@ -137,7 +140,7 @@ export function LiveConversation({
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 gap-1 max-sm:-mr-3 @max-xs:-ml-3 @max-xs:justify-between sm:gap-2">
+          <div className="flex shrink-0 gap-1 max-sm:-mr-2 @max-[21.5rem]:-ml-2 @max-[21.5rem]:justify-between sm:gap-2">
             <HeaderButton
               className="lg:hidden"
               icon={<StickyNote aria-hidden="true" className="size-4" />}
@@ -252,7 +255,7 @@ function HeaderButton({ icon, label, className, ...rest }: { icon: ReactNode; la
     <button
       type="button"
       className={cx(
-        "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:bg-surface hover:text-ink sm:px-4",
+        "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:bg-surface hover:text-ink @max-md:px-2 sm:px-4",
         className,
       )}
       {...rest}

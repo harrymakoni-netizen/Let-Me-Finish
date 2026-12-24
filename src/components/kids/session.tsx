@@ -137,8 +137,8 @@ function Live({ session, scenario, onEnded }: { session: LiveSession; scenario: 
     <div className="stage flex flex-1 flex-col">
       <header className="@container">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 gutter py-2">
-          <h1 className="min-w-0 truncate text-lg text-ink-soft @max-xs:sr-only">{words.title}</h1>
-          <div className="-mr-3 flex shrink-0 @max-xs:-ml-3 @max-xs:w-full @max-xs:justify-between">
+          <h1 className="line-clamp-2 min-w-0 leading-snug text-ink-soft @max-[21.5rem]:sr-only sm:text-lg">{words.title}</h1>
+          <div className="-mr-3 flex shrink-0 @max-[21.5rem]:-ml-3 @max-[21.5rem]:w-full @max-[21.5rem]:justify-between">
             {m.paused ? null : (
               <TopButton icon={<Pause aria-hidden="true" className="size-5" />} onClick={press({ type: "PAUSE" })}>
                 {t("Pause")}

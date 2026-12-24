@@ -209,10 +209,10 @@ function SceneTile({
     >
       <SceneArt
         scenario={scenario}
-        className="h-22 w-36 shrink-0 transition-[filter] duration-200 group-hover:brightness-95 @max-2xs:aspect-[5/3] @max-2xs:h-auto @max-2xs:w-full sm:aspect-[5/3] sm:h-auto sm:w-full"
+        className="h-22 w-36 shrink-0 transition-[filter] duration-200 group-hover:brightness-95 @max-xs:h-15 @max-xs:w-25 @max-2xs:aspect-[5/3] @max-2xs:h-auto @max-2xs:w-full sm:aspect-[5/3] sm:h-auto sm:w-full"
       />
       <span className="flex min-w-0 flex-1 flex-col py-1 sm:pt-5">
-        <span className="block break-words font-display text-xl font-semibold leading-snug group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 sm:text-2xl">
+        <span className="block break-words font-display text-xl font-semibold leading-snug [hyphenate-limit-chars:10_4_4] group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 sm:text-2xl">
           {title}
         </span>
         <span className="mt-1.5 block text-[0.9375rem] leading-snug text-ink-soft sm:text-base">{detail}</span>

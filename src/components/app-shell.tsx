@@ -91,7 +91,9 @@ function StorageNotice() {
   if (!failed) return null;
   return (
     <div role="alert" className="bg-warn-wash px-4 py-2 text-center text-[0.9375rem] text-warn">
-      {t("Your browser isn’t letting this app save. Changes will be lost when you close this tab. Check that you’re not in private browsing.")}
+      {t(
+        "Your browser isn’t letting this app save. Changes will be lost when you close this tab. Check that you’re not in private browsing.",
+      )}
     </div>
   );
 }
@@ -223,18 +225,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               const active = isActive(pathname, item.href);
               const Icon = item.icon;
               return (
-                <li key={item.href} className="min-w-0 flex-1">
+                // Wider names get more of the bar: "Aujourd’hui" needs what "Parler" can spare.
+                <li key={item.href} className="min-w-0 flex-auto">
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cx(
-                      "flex min-h-13 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[min(0.8125rem,3.7vw)] font-semibold leading-none",
+                      "flex min-h-13 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[min(0.8125rem,3.5vw)] font-semibold leading-none",
                       active ? "text-sea" : "text-ink-soft",
                     )}
                   >
                     <span
                       className={cx(
-                        "flex h-7 w-12 items-center justify-center rounded-t-full rounded-b-sm",
+                        "flex h-7 w-[min(3rem,12.5vw)] items-center justify-center rounded-t-full rounded-b-sm",
                         active && "bg-sea-wash",
                       )}
                     >

@@ -353,9 +353,15 @@ h3,
   font-variant-ligatures: common-ligatures;
   font-feature-settings: "liga";
 }
+/* German joins words together, and every language has a few that a narrow screen can't hold at large sizes. */
+:is(:lang(es), :lang(fr), :lang(pt), :lang(it), :lang(de)) {
+  hyphens: auto;
+  hyphenate-limit-chars: 12 5 5;
+}
 h1,
 h2,
 h3 {
+  hyphenate-limit-chars: 14 5 5;
   font-weight: 600;
   line-height: 1.2;
 }
