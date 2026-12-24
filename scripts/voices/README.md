@@ -19,9 +19,9 @@ node scripts/voices/publish.mjs work        # 3. put them in the app
 npm test
 ```
 
-Keep the `work` folder and only lines that are new get recorded the next time. From nothing, all eight accents take about an hour and a half on four ordinary processor cores.
+Keep the `work` folder and only lines that are new get recorded the next time. From nothing, all eight accents take about two hours on four ordinary processor cores.
 
-**Listen to them.** Each recording is checked by a speech recogniser, which writes down what it hears; if a word is wrong, the line is said again, up to six times, and the best is kept. That catches swallowed and mangled words. It can't tell you whether a voice is warm, or puts the stress in the wrong place. `work/<accent>.log` has what was heard for every line, and `wrong` above 0.02 is worth a listen. Most of those are only spelling: it writes "420" for "four twenty".
+**Listen to them.** Each recording is checked by a speech recogniser, which writes down what it hears; if a word is wrong, the line is said again, up to eight times, and the best is kept. That catches swallowed and mangled words. It can't tell you whether a voice is warm, or puts the stress in the wrong place. `work/<accent>.log` has what was heard for every line, and `wrong` above 0.02 is worth a listen. Most of those are only spelling: it writes "420" for "four twenty".
 
 ## Who says what
 

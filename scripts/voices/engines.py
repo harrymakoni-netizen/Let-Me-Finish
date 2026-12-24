@@ -8,16 +8,18 @@ import unicodedata
 from pathlib import Path
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 
 MODELS = Path(os.environ.get("LMF_VOICE_MODELS", Path(__file__).parent / "models"))
 THREADS = int(os.environ.get("LMF_VOICE_THREADS", "2"))
 
 
-def session(path) -> ort.InferenceSession:
+def session(model) -> ort.InferenceSession:
+    """From a file, or from a model already read."""
     options = ort.SessionOptions()
     options.intra_op_num_threads, options.inter_op_num_threads, options.log_severity_level = THREADS, 1, 3
-    return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(model if isinstance(model, bytes) else str(model), options, providers=["CPUExecutionProvider"])
 
 
 class Kokoro:
@@ -26,7 +28,11 @@ class Kokoro:
     rate = 24000
 
     def __init__(self):
-        self.model = session(MODELS / "kokoro/model.onnx")
+        # As published it takes one speed for the whole line. This lets each sound have its own.
+        model = onnx.load(str(MODELS / "kokoro/model.onnx"))
+        pace = next(i for i in model.graph.input if i.name == "speed")
+        pace.type.tensor_type.shape.dim[0].dim_param = "sounds"
+        self.model = session(model.SerializeToString())
         tokens = json.loads((MODELS / "kokoro/tokenizer.json").read_text("utf8"))
         self.vocab = tokens.get("model", tokens).get("vocab", tokens)
         self.voices = {}
@@ -46,11 +52,14 @@ class Kokoro:
             print(f"  no sound for {unknown} in {phonemes}")
         ids = [self.vocab[c] for c in phonemes if c in self.vocab]
         assert 0 < len(ids) <= 500, f"{len(ids)} phonemes is too many to say in one go"
+        # Only the words are slowed. Given a longer silence before or after them, it fills it: a grunt, or an extra "s".
+        said = [c for c in phonemes if c in self.vocab]
+        stops = len(said) - len("".join(said).rstrip(".!?…"))
         tokens, style, pace = (i.name for i in self.model.get_inputs())
         feed = {
             tokens: np.array([[0, *ids, 0]], dtype=np.int64),
             style: self.style(voice)[min(max(len(ids) + lean, 0), 509)].astype(np.float32),
-            pace: np.array([speed], dtype=np.float32),
+            pace: np.array([1, *[speed] * (len(ids) - stops), *[1.5] * stops, 1], dtype=np.float32),
         }
         return self.model.run(None, feed)[0].squeeze()
 
