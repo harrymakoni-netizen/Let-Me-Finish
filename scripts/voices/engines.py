@@ -42,7 +42,7 @@ class Kokoro:
     def say(self, phonemes: str, voice: str, speed: float, lean: int = 0) -> np.ndarray:
         """Each voice has a slightly different manner for every length of line. `lean` borrows a neighbour's."""
         unknown = {c for c in phonemes if c not in self.vocab}
-        if unknown - {"\u200d", "-"}:
+        if unknown - {"\u200d", "-", "¿", "¡"}:
             print(f"  no sound for {unknown} in {phonemes}")
         ids = [self.vocab[c] for c in phonemes if c in self.vocab]
         assert 0 < len(ids) <= 500, f"{len(ids)} phonemes is too many to say in one go"
