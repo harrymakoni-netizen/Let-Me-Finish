@@ -431,7 +431,7 @@ export const SCENARIOS: Scenario[] = [
     channel: "in_person",
     summary: "You didn’t follow one part, so you put your hand up and ask.",
     setting: "Your teacher has just explained something and one part didn’t make sense. The class has gone quiet.",
-    partner: "Your teacher",
+    partner: "Your science teacher",
     voice: "woman2",
     ages: ["teen"],
     whoStarts: "user",
