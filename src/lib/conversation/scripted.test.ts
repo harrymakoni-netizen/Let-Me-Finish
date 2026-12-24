@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ALL_SCENARIOS, SCENARIOS, getScenario, scenarioFromCustom, scenariosFor } from "../content/scenarios";
+import { ALL_SCENARIOS, SCENARIOS, getScenario, scenarioFromCustom } from "../content/scenarios";
 import { brokenRule } from "../safety/screen";
 import type { ChatMessage } from "../types";
-import { ASIDE_PREFIX } from "./machine";
+import { ASIDE_PREFIX } from "./aside";
 import { scriptedReply } from "./scripted";
 
 let n = 0;
@@ -140,7 +140,7 @@ describe("every scenario", () => {
       if (s.whoStarts === "partner") expect(s.opener, s.id).toBeTruthy();
       else expect(s.userOpensWith, s.id).toBeTruthy();
       expect(s.beats.length, s.id).toBeGreaterThan(0);
-      expect(s.brief.length, s.id).toBeGreaterThan(40);
+      if (s.brief !== undefined) expect(s.brief.length, s.id).toBeGreaterThan(40);
     }
   });
 
@@ -151,11 +151,5 @@ describe("every scenario", () => {
       const lines = s.id === "first-hello" ? [...s.beats, s.closing] : [s.opener ?? "", ...s.beats, s.closing];
       for (const line of lines) expect(brokenRule(line), `${s.id}: ${line}`).toBeNull();
     }
-  });
-
-  it("puts the most relevant scenes first for the situations someone chose", () => {
-    expect(scenariosFor(["phone_calls"])[0].channel).toBe("phone");
-    expect(scenariosFor(["interviews"])[0].id).toBe("job-interview");
-    expect(scenariosFor([])).toHaveLength(SCENARIOS.length);
   });
 });

@@ -1,5 +1,9 @@
-import { hasConsent } from "./consent";
+import { hasConsent, outgrown, withdraw } from "./consent";
+import { LANG_IDS, t } from "./i18n";
+import { CRISIS_REPLY } from "./safety/screen";
+import { ACCENTS } from "./speech/accents";
 import type {
+  AgeGroup,
   AppData,
   ChatMessage,
   CheckIn,
@@ -14,6 +18,7 @@ import type {
   RoleplaySession,
   SelfRatings,
   Settings,
+  TakePart,
   Term,
 } from "./types";
 import { daysBetween, nowIso } from "./util";
@@ -27,6 +32,7 @@ export const STORAGE_KEY = "lmf:data:v1";
 export const UI_PREFS_KEY = "lmf:ui";
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: null,
   theme: "system",
   fontScale: 1,
   motion: "system",
@@ -34,8 +40,10 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: {
     recognizer: "browser",
     speakReplies: true,
+    natural: true,
+    accent: null,
     voiceURI: null,
-    rate: 0.95,
+    rate: 1,
     autoListen: true,
     // Silence never ends a turn unless the person switches this on themselves.
     autoEnd: { enabled: false, seconds: 8 },
@@ -55,17 +63,37 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const DEFAULT_PROFILE: Profile = {
+  ageGroup: "adult",
   term: "stammer",
   goalIds: [],
   situationIds: [],
   experienceIds: [],
-  mode: "text",
+  mode: "aloud",
   sessionLength: "standard",
   region: "other",
   personalWords: [],
 };
 
-const REGIONS: RegionId[] = ["uk", "ie", "us", "ca", "au", "nz", "za", "in", "other"];
+const AGE_GROUPS: readonly AgeGroup[] = ["child", "teen", "adult"];
+const TAKE_PART: readonly TakePart[] = ["voice", "aloud", "text"];
+const REGIONS: RegionId[] = [
+  "uk",
+  "ie",
+  "us",
+  "ca",
+  "au",
+  "nz",
+  "za",
+  "in",
+  "es",
+  "fr",
+  "de",
+  "it",
+  "pt",
+  "br",
+  "mx",
+  "other",
+];
 
 export function initialData(now: Date = new Date()): AppData {
   return {
@@ -110,10 +138,19 @@ export function guessLocaleDefaults(language: string | undefined): {
     nz: "nz",
     za: "za",
     in: "in",
+    es: "es",
+    fr: "fr",
+    de: "de",
+    it: "it",
+    pt: "pt",
+    br: "br",
+    mx: "mx",
   };
-  const region = regionByCountry[country] ?? "other";
-  const stammerRegions: RegionId[] = ["uk", "ie", "za", "in"];
-  const term: Term = stammerRegions.includes(region) ? "stammer" : region === "other" ? "stammer" : "stutter";
+  // Plain "fr" or "de" says a language and not a country, but one country is by far the likeliest.
+  const homeOf: Record<string, RegionId> = { fr: "fr", de: "de", it: "it" };
+  const region = regionByCountry[country] ?? (country ? "other" : (homeOf[tag] ?? "other"));
+  const stutterRegions: RegionId[] = ["us", "ca", "au", "nz"];
+  const term: Term = stutterRegions.includes(region) ? "stutter" : "stammer";
   return { term, region };
 }
 
@@ -163,7 +200,11 @@ function cleanRatings(v: unknown): SelfRatings {
 }
 
 function cleanMessages(v: unknown): ChatMessage[] {
-  return records<ChatMessage>(v, ["id", "role", "text", "at"]).filter((m) => m.role === "user" || m.role === "partner");
+  return records<ChatMessage>(v, ["id", "role", "text", "at"])
+    .filter((m) => m.role === "user" || m.role === "partner")
+    .map((m) => ({ ...m, via: oneOf(m.via, [...TAKE_PART, undefined], undefined) }))
+    // Conversations saved before replies carried this mark.
+    .map((m) => (m.text === CRISIS_REPLY ? { ...m, support: true } : m));
 }
 
 function cleanSettings(v: unknown): Settings {
@@ -174,6 +215,7 @@ function cleanSettings(v: unknown): Settings {
   const partner = isRecord(raw.partner) ? raw.partner : {};
   const retention = isRecord(raw.retention) ? raw.retention : {};
   return {
+    language: oneOf(raw.language, [...LANG_IDS, null], d.language),
     theme: oneOf(raw.theme, ["system", "light", "dark"] as const, d.theme),
     fontScale: oneOf(raw.fontScale, [1, 1.125, 1.25, 1.5] as const, d.fontScale),
     motion: oneOf(raw.motion, ["system", "reduce"] as const, d.motion),
@@ -181,6 +223,8 @@ function cleanSettings(v: unknown): Settings {
     voice: {
       recognizer: oneOf(voice.recognizer, ["browser", "ondevice"] as const, d.voice.recognizer),
       speakReplies: bool(voice.speakReplies, d.voice.speakReplies),
+      natural: bool(voice.natural, d.voice.natural),
+      accent: oneOf(voice.accent, [...ACCENTS, null], d.voice.accent),
       voiceURI: typeof voice.voiceURI === "string" ? voice.voiceURI : null,
       rate: number(voice.rate, 0.6, 1.3, d.voice.rate),
       autoListen: bool(voice.autoListen, d.voice.autoListen),
@@ -208,13 +252,16 @@ function cleanSettings(v: unknown): Settings {
 function cleanProfile(v: unknown): Profile {
   const d = DEFAULT_PROFILE;
   const raw = isRecord(v) ? v : {};
+  const ageGroup = oneOf(raw.ageGroup, AGE_GROUPS, d.ageGroup);
   return {
+    ageGroup,
     preferredName: text(raw.preferredName).trim() || undefined,
     term: oneOf(raw.term, ["stammer", "stutter"] as const, d.term),
     goalIds: strings(raw.goalIds),
     situationIds: strings(raw.situationIds),
     experienceIds: strings(raw.experienceIds),
-    mode: oneOf(raw.mode, ["voice", "text"] as const, d.mode),
+    // Whatever a file says, a child's conversations never use the microphone.
+    mode: ageGroup === "child" ? "aloud" : oneOf(raw.mode, TAKE_PART, d.mode),
     sessionLength: oneOf(raw.sessionLength, ["short", "standard"] as const, d.sessionLength),
     region: oneOf(raw.region, REGIONS, d.region),
     personalWords: records(raw.personalWords, ["id", "text"]),
@@ -268,7 +315,7 @@ function cleanConversation(v: unknown): ConversationSnapshot | null {
   if (!snap) return null;
   return {
     ...snap,
-    mode: oneOf(snap.mode, ["voice", "text"] as const, "text"),
+    mode: oneOf(snap.mode, TAKE_PART, "text"),
     partner: oneOf(snap.partner, ["ai", "scripted"] as const, "scripted"),
     messages: cleanMessages(snap.messages),
     draft: text(snap.draft),
@@ -291,6 +338,12 @@ function cleanRoleplay(r: RoleplaySession): RoleplaySession {
  * imported file is dropped, so no screen ever has to cope with a broken entry.
  */
 export function normalise(input: unknown, now: Date = new Date()): AppData {
+  const data = rebuild(input, now);
+  // A file can say anything. What an age group can't have stays off all the same.
+  return outgrown(data).reduce(withdraw, data);
+}
+
+function rebuild(input: unknown, now: Date): AppData {
   const base = initialData(now);
   if (!isRecord(input)) return base;
   const raw = input;
@@ -299,6 +352,7 @@ export function normalise(input: unknown, now: Date = new Date()): AppData {
     schema: 1,
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : base.createdAt,
     ageConfirmedAt: typeof raw.ageConfirmedAt === "string" ? raw.ageConfirmedAt : undefined,
+    grownUpAt: typeof raw.grownUpAt === "string" ? raw.grownUpAt : undefined,
     onboardedAt: typeof raw.onboardedAt === "string" ? raw.onboardedAt : undefined,
     account:
       account.mode === "guest" || account.mode === "account"
@@ -418,8 +472,9 @@ export function buildExport(data: AppData, now: Date = new Date()): ExportBundle
     app: "Let Me Finish",
     format: 1,
     exportedAt: nowIso(now),
-    note:
+    note: t(
       "This file contains everything Let Me Finish holds about you on this device. It is yours: keep it, share it with someone you trust, or import it on another device.",
+    ),
     data: structuredCloneSafe(data),
   };
 }
@@ -429,14 +484,14 @@ export function parseImport(text: string, now: Date = new Date()): AppData {
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error("That file isn't valid JSON.");
+    throw new Error(t("That file couldn’t be read. It may be damaged, or not an export at all."));
   }
   const bundle = parsed as Partial<ExportBundle>;
   if (!bundle || bundle.app !== "Let Me Finish" || !bundle.data) {
-    throw new Error("That doesn't look like a Let Me Finish export.");
+    throw new Error(t("That doesn’t look like a Let Me Finish export."));
   }
   if ((bundle.data as AppData).schema !== 1) {
-    throw new Error("That export was made by a newer version of the app.");
+    throw new Error(t("That export was made by a newer version of the app."));
   }
   return normalise(bundle.data, now);
 }

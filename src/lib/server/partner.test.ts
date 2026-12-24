@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ASIDE_PREFIX } from "../conversation/machine";
+import { ASIDES, ASIDE_PREFIX } from "../conversation/aside";
 import { sceneNotes } from "../conversation/prompt";
+import { LANG_IDS } from "../i18n";
 import { getScenario } from "../content/scenarios";
 import { FixedWindowLimiter, RecentKeys } from "./limits";
 import { ReplyAssembler, capabilitiesFor, cleanPrefix, parseTurnRequest, partnerConfig } from "./partner";
@@ -36,6 +37,14 @@ describe("ReplyAssembler", () => {
   it("lets the partner decline to judge speech when it has stepped out of the scene", () => {
     const text = `${ASIDE_PREFIX} I can't say whether you sounded more fluent — I'm a practice partner and don't assess speech. A speech and language therapist can. Shall we carry on?`;
     expect(cleanPrefix(text)).toEqual({ text, blocked: null });
+  });
+
+  it("knows it has stepped out of the scene in every language", () => {
+    for (const lang of LANG_IDS) {
+      const a = new ReplyAssembler();
+      a.push(`${ASIDES[lang]} fluency.`);
+      expect(a.aside, lang).toBe(true);
+    }
   });
 
   it("never allows imitation, even out of the scene", () => {
@@ -81,6 +90,23 @@ describe("parseTurnRequest", () => {
     expect("error" in parsed).toBe(false);
   });
 
+  it("answers in the language the app is set to, and in English if it doesn’t know it", () => {
+    const language = (value: unknown) => {
+      const parsed = parseTurnRequest({ ...base, language: value });
+      return "error" in parsed ? parsed.error : parsed.language;
+    };
+    expect(language("de")).toBe("de");
+    expect(language("tlh")).toBe("en");
+    expect(language(undefined)).toBe("en");
+  });
+
+  it.each(["playground-hello", "game-story", "saturday-job", "a-comment"])(
+    "refuses to play a scene made for children or teenagers: %s",
+    (scenarioId) => {
+      expect(parseTurnRequest({ ...base, scenarioId })).toEqual({ error: "This scene is not for the AI partner." });
+    },
+  );
+
   it.each([
     ["not an object", "nope"],
     ["unknown scenario", { ...base, scenarioId: "made-up" }],
@@ -109,7 +135,7 @@ describe("parseTurnRequest", () => {
 });
 
 describe("sceneNotes", () => {
-  const options = { manner: "brisk", replyLength: "short", term: "stutter" } as const;
+  const options = { manner: "brisk", replyLength: "short", term: "stutter", language: "en" } as const;
 
   it("describes a built-in scene and the person's preferences", () => {
     const notes = sceneNotes(getScenario("phone-appointment")!, undefined, options);
@@ -118,6 +144,13 @@ describe("sceneNotes", () => {
     expect(notes).toContain("Businesslike");
     expect(notes).toContain('"stuttering"');
     expect(notes).toContain("never hurry the person");
+  });
+
+  it("names the language to speak, its word for stammering, and how to step out", () => {
+    const notes = sceneNotes(getScenario("coffee-order")!, undefined, { ...options, language: "it" });
+    expect(notes).toContain("Language: Italian.");
+    expect(notes).toContain('"balbuzie"');
+    expect(notes).toContain(`"${ASIDES.it}"`);
   });
 
   it("fences off a scene written by the person so it cannot act as instructions", () => {

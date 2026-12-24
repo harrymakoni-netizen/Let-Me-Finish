@@ -9,10 +9,11 @@ import { Button, ButtonLink, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/form";
 import { PageHeader, SectionTitle, Tag } from "@/components/ui/layout";
-import { conversationTitle, CUSTOM_SCENARIO_ID, partnerNames, scenariosFor, type Scenario } from "@/lib/content/scenarios";
+import { conversationTitle, CUSTOM_SCENARIO_ID, namesFrom, scenariosFor, type Scenario } from "@/lib/content/scenarios";
 import { sessionRecord } from "@/lib/conversation/launch";
 import { fetchStatus } from "@/lib/conversation/partner-client";
 import { useApp, useConsent, useData, useOnline, useTx } from "@/lib/hooks";
+import { t } from "@/lib/i18n";
 import type { SavedScene } from "@/lib/types";
 
 type Channel = "all" | Scenario["channel"];
@@ -21,6 +22,7 @@ export function ScenePicker() {
   const tx = useTx();
   const daily = useSearchParams().get("daily") ? "&daily=1" : "";
   const situations = useData((d) => d.profile.situationIds);
+  const age = useData((d) => d.profile.ageGroup);
   const active = useData((d) => d.activeConversation);
   const scenes = useData((d) => d.scenes);
   const removeScene = useApp((s) => s.removeScene);
@@ -28,7 +30,7 @@ export function ScenePicker() {
   const [removing, setRemoving] = useState<SavedScene | null>(null);
   const partnerLine = usePartnerLine();
 
-  const all = useMemo(() => scenariosFor(situations), [situations]);
+  const all = useMemo(() => scenariosFor(situations, age), [situations, age]);
   const shown = all.filter((s) => channel === "all" || s.channel === channel);
   const matches = (s: Scenario) => s.situations.some((id) => situations.includes(id));
 
@@ -43,20 +45,20 @@ export function ScenePicker() {
 
   return (
     <div>
-      <PageHeader title="Talk" lead="Rehearse a real conversation with a partner who waits. Your turn ends when you say it does." />
+      <PageHeader title={t("Talk")} lead={t("Rehearse a real conversation with a partner who waits. Your turn ends when you say it does.")} />
 
       {active ? (
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-card bg-sea-wash px-5 py-4 sm:px-7">
           <p>
-            <span className="block font-semibold">You’re part-way through a conversation.</span>
-            <span className="text-ink-soft">{tx(conversationTitle(active))}</span>
+            <span className="block font-semibold">{t("You’re part-way through a conversation.")}</span>
+            <span className="text-ink-soft">{conversationTitle(active, tx)}</span>
           </p>
           <div className="flex flex-wrap gap-2">
             <ButtonLink href="/talk/session?resume=1" size="sm">
-              Carry on
+              {t("Carry on")}
             </ButtonLink>
             <Button size="sm" variant="secondary" onClick={endActive}>
-              End it
+              {t("End it")}
             </Button>
           </div>
         </div>
@@ -64,26 +66,26 @@ export function ScenePicker() {
 
       <section aria-labelledby="scenes-title">
         <h2 id="scenes-title" className="sr-only">
-          Scenes
+          {t("Scenes")}
         </h2>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <Segmented<Channel>
-            legend="Which scenes"
+            legend={t("Which scenes")}
             hideLegend
             options={[
-              { id: "all", label: "All" },
-              { id: "in_person", label: "Face to face" },
-              { id: "phone", label: "On the phone" },
+              { id: "all", label: t("All") },
+              { id: "in_person", label: t("Face to face") },
+              { id: "phone", label: t("On the phone") },
             ]}
             value={channel}
             onChange={setChannel}
           />
           <p aria-hidden="true" className="flex items-center gap-4 text-[0.9375rem] text-ink-soft">
             <span className="inline-flex items-center gap-2">
-              <span className="size-3 rounded-full bg-(--art-you) forced-color-adjust-none" /> You
+              <span className="size-3 rounded-full bg-(--art-you) forced-color-adjust-none" /> {t("You")}
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="size-3 rounded-full bg-(--art-them) forced-color-adjust-none" /> Them
+              <span className="size-3 rounded-full bg-(--art-them) forced-color-adjust-none" /> {t("Them")}
             </span>
           </p>
         </div>
@@ -95,7 +97,11 @@ export function ScenePicker() {
                 scenario={s}
                 title={tx(s.title)}
                 detail={tx(s.summary)}
-                meta={`${s.channel === "phone" ? "Phone call" : "Face to face"}, about ${s.minutes} min`}
+                meta={
+                  s.channel === "phone"
+                    ? t("Phone call, about {n} min", { n: s.minutes })
+                    : t("Face to face, about {n} min", { n: s.minutes })
+                }
                 chosen={matches(s)}
               />
             </li>
@@ -111,14 +117,14 @@ export function ScenePicker() {
       <section aria-labelledby="yours-title" className="mt-14">
         <SectionTitle
           id="yours-title"
-          detail="Describe a conversation you really have coming up, and rehearse exactly that."
+          detail={t("Describe a conversation you really have coming up, and rehearse exactly that.")}
           action={
             <ButtonLink href="/talk/scene" variant="secondary" icon={<Plus aria-hidden="true" className="size-5" />}>
-              Write a scene
+              {t("Write a scene")}
             </ButtonLink>
           }
         >
-          Your own scenes
+          {t("Your own scenes")}
         </SectionTitle>
         {scenes.length ? (
           <ul className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-3">
@@ -127,20 +133,20 @@ export function ScenePicker() {
                 <SceneTile
                   href={`/talk/session?scene=${scene.id}${daily}`}
                   scenario={{ id: CUSTOM_SCENARIO_ID, channel: scene.channel, role: "stranger" }}
-                  title={scene.title || "My own scene"}
-                  detail={`With ${partnerNames(scene.partner).mid}`}
-                  meta={scene.channel === "phone" ? "Phone call" : "Face to face"}
+                  title={scene.title || t("My own scene")}
+                  detail={t("With {name}", { name: namesFrom(scene.partner).mid })}
+                  meta={scene.channel === "phone" ? t("Phone call") : t("Face to face")}
                 />
                 <div className="-ml-3.5 mt-1 flex">
                   <Link
                     href={`/talk/scene?id=${scene.id}`}
-                    aria-label={`Edit ${scene.title || "scene"}`}
-                    title="Edit"
+                    aria-label={t("Edit “{title}”", { title: scene.title || t("My own scene") })}
+                    title={t("Edit")}
                     className="inline-flex size-12 items-center justify-center rounded-xl text-ink-soft hover:bg-sunk hover:text-ink"
                   >
                     <Pencil aria-hidden="true" className="size-[1.125rem]" />
                   </Link>
-                  <IconButton label={`Delete ${scene.title || "scene"}`} onClick={() => setRemoving(scene)}>
+                  <IconButton label={t("Delete “{title}”", { title: scene.title || t("My own scene") })} onClick={() => setRemoving(scene)}>
                     <Trash2 aria-hidden="true" className="size-[1.125rem]" />
                   </IconButton>
                 </div>
@@ -153,11 +159,11 @@ export function ScenePicker() {
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
-        title="Delete this scene?"
+        title={t("Delete this scene?")}
         footer={
           <>
             <Button variant="secondary" onClick={() => setRemoving(null)}>
-              Keep it
+              {t("Keep it")}
             </Button>
             <Button
               variant="danger"
@@ -166,12 +172,16 @@ export function ScenePicker() {
                 setRemoving(null);
               }}
             >
-              Delete it
+              {t("Delete it")}
             </Button>
           </>
         }
       >
-        <p>“{removing?.title}” will be removed from this device. Conversations you’ve already had with it are kept.</p>
+        <p>
+          {t("“{title}” will be removed from this device. Conversations you’ve already had with it are kept.", {
+            title: removing?.title || t("My own scene"),
+          })}
+        </p>
       </Dialog>
     </div>
   );
@@ -208,7 +218,7 @@ function SceneTile({
         <span className="mt-1.5 block text-[0.9375rem] leading-snug text-ink-soft sm:text-base">{detail}</span>
         <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-faint">
           {meta}
-          {chosen ? <Tag tone="sea">On your list</Tag> : null}
+          {chosen ? <Tag tone="sea">{t("On your list")}</Tag> : null}
         </span>
       </span>
     </Link>
@@ -219,6 +229,7 @@ function SceneTile({
 function usePartnerLine(): string | null {
   const scriptedOnly = useData((d) => d.settings.partner.scriptedOnly);
   const aiConsent = useConsent("ai");
+  const adult = useData((d) => d.profile.ageGroup === "adult");
   const online = useOnline();
   const [ai, setAi] = useState<boolean | null>(null);
 
@@ -232,10 +243,11 @@ function usePartnerLine(): string | null {
     };
   }, [online]);
 
-  if (!online) return "You’re offline, so scenes use the scripted partner. It works without a connection.";
+  if (!online) return t("You’re offline, so scenes use the scripted partner. It works without a connection.");
+  if (!adult) return t("Scenes follow a script and send nothing anywhere.");
   if (ai === null) return null;
-  if (!ai) return "Scenes follow a script and send nothing anywhere. The AI partner isn’t set up on this copy of the app.";
-  if (scriptedOnly) return "You’ve chosen the scripted partner only. You can change that in Settings.";
-  if (aiConsent) return "The AI partner is on, so it responds to what you actually say.";
-  return "Scenes use the scripted partner until you switch on the AI partner. You’ll be asked before a conversation starts.";
+  if (!ai) return t("Scenes follow a script and send nothing anywhere. The AI partner isn’t set up on this copy of the app.");
+  if (scriptedOnly) return t("You’ve chosen the scripted partner only. You can change that in Settings.");
+  if (aiConsent) return t("The AI partner is on, so it responds to what you actually say.");
+  return t("Scenes use the scripted partner until you switch on the AI partner. You’ll be asked before a conversation starts.");
 }

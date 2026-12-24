@@ -1,6 +1,8 @@
 /* Let Me Finish service worker: offline lessons and tools. Never caches API calls or conversation content. */
 const BUILD = new URL(self.location).searchParams.get("v") || "dev";
 const CACHE = "lmf-" + BUILD;
+/* Recordings of the partner's voice. They outlive builds: a changed line gets a new name. */
+const VOICES = "voices-1";
 const SHELL = [
   "/",
   "/home",
@@ -48,16 +50,28 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("lmf-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => /^(lmf|voices)-/.test(k) && k !== CACHE && k !== VOICES).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
-async function fromNetwork(req) {
+/* Scripts the page had loaded before this worker existed. */
+self.addEventListener("message", (e) => {
+  const paths = Array.isArray(e.data?.keep) ? e.data.keep : [];
+  const files = paths.filter((path) => typeof path === "string" && path.startsWith("/_next/static/"));
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => Promise.allSettled(files.map(async (path) => (await c.match(path)) || c.add(path)))),
+  );
+});
+
+async function fromNetwork(req, name = CACHE) {
   const res = await fetch(req);
-  if (res.ok) {
+  // Only a whole file is worth keeping.
+  if (res.status === 200) {
     const copy = res.clone();
-    caches.open(CACHE).then((c) => c.put(req, copy));
+    caches.open(name).then((c) => c.put(req, copy));
   }
   return res;
 }
@@ -77,6 +91,10 @@ self.addEventListener("fetch", (e) => {
   // Files under /_next/static never change once built: the saved copy is always right.
   if (url.pathname.startsWith("/_next/static/")) {
     e.respondWith(caches.match(req).then((hit) => hit || fromNetwork(req)));
+    return;
+  }
+  if (url.pathname.startsWith("/voice/")) {
+    e.respondWith(caches.match(req).then((hit) => hit || fromNetwork(req, VOICES)));
     return;
   }
   // Pages: fresh when possible. Addresses can hold a person's own ids, so

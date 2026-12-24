@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 import { IconButton } from "./button";
 
 /**
@@ -55,7 +56,7 @@ export function Dialog({
             <h2 id={titleId} className="text-2xl">
               {title}
             </h2>
-            <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-2">
+            <IconButton label={t("Close")} onClick={onClose} className="-mr-2 -mt-2">
               <X aria-hidden="true" className="size-5" />
             </IconButton>
           </div>

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { LanguageBoundary } from "@/components/language";
 import { StoreBoot } from "@/components/store-boot";
 import { UI_PREFS_KEY } from "@/lib/data";
+import { LANG_IDS } from "@/lib/i18n";
 import "./globals.css";
 
 const body = localFont({
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s · Let Me Finish",
   },
   description:
-    "A patient, private speech companion for adults who stammer. Practise real conversations with a partner that waits until you have finished.",
+    "A patient, private speech companion for children, teenagers and adults who stammer. Practise real conversations with a partner that waits until you have finished.",
   applicationName: "Let Me Finish",
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   openGraph: {
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
     siteName: "Let Me Finish",
     title: "Let Me Finish — your voice, your words, your pace",
     description:
-      "Practise real conversations with a partner that waits until you say you’ve finished. Private, free to try, no account needed.",
+      "Practise real conversations with a partner that waits until you say you’ve finished. For children, teenagers and adults, in six languages. Private, and no account needed.",
   },
   twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "Let Me Finish", statusBarStyle: "default" },
@@ -58,10 +60,14 @@ export const viewport: Viewport = {
 };
 
 // Runs before first paint so a saved theme, text size, motion or contrast
-// choice never flashes the wrong way on load.
-const prePaint = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
+// choice never flashes the wrong way on load. The page arrives in English; for
+// anyone reading in another language it stays hidden for the moment it takes to
+// translate (globals.css lets go after three seconds, whatever happens).
+const prePaint = `(function(){try{var e=document.documentElement,p={};try{p=JSON.parse(localStorage.getItem(${JSON.stringify(
   UI_PREFS_KEY,
-)})||"{}"),e=document.documentElement;if(p.theme==="light"||p.theme==="dark")e.setAttribute("data-theme",p.theme);if(p.fontScale)e.style.setProperty("--font-scale",String(p.fontScale));if(p.motion==="reduce")e.setAttribute("data-motion","reduce");if(p.contrast==="more")e.setAttribute("data-contrast","more")}catch(_){}})()`;
+)})||"{}")||{}}catch(_){}var ids=${JSON.stringify(
+  LANG_IDS,
+)},l=p.language,n=navigator.languages||[navigator.language||"en"];for(var i=0;i<n.length&&!l;i++){var b=String(n[i]).toLowerCase().split("-")[0];if(ids.indexOf(b)>-1)l=b}if(l&&l!=="en"){e.lang=l;e.setAttribute("data-translating","")}if(p.theme==="light"||p.theme==="dark")e.setAttribute("data-theme",p.theme);if(p.fontScale)e.style.setProperty("--font-scale",String(p.fontScale));if(p.motion==="reduce")e.setAttribute("data-motion","reduce");if(p.contrast==="more")e.setAttribute("data-contrast","more")}catch(_){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -71,7 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <StoreBoot />
-        {children}
+        <LanguageBoundary>{children}</LanguageBoundary>
       </body>
     </html>
   );

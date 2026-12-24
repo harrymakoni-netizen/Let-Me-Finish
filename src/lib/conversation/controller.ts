@@ -1,4 +1,5 @@
 import type { Scenario } from "../content/scenarios";
+import { t } from "../i18n";
 import { CRISIS_REPLY, suggestsCrisis } from "../safety/screen";
 import type { RecognizerHandlers, TurnRecognizer } from "../speech/recognizer";
 import type { Speaker } from "../speech/speaker";
@@ -92,7 +93,7 @@ export class ConversationController {
     const restore = setup.restore;
     this.state = initialState(restore?.messages ?? [], restore?.draft ?? "");
     this.startedAt = restore?.startedAt ?? new Date().toISOString();
-    this.supportSuggested = (restore?.messages ?? []).some((m) => m.text === CRISIS_REPLY);
+    this.supportSuggested = (restore?.messages ?? []).some((m) => m.support);
     this.view = this.buildView();
 
     if (deps.speaker) {
@@ -138,6 +139,18 @@ export class ConversationController {
     if (!this.notice) return;
     this.notice = null;
     this.publish();
+  }
+
+  /** Say the partner's last line again. Only while the floor is open, and never over their voice. */
+  hearAgain(): void {
+    const line = [...this.state.messages].reverse().find((m) => m.role === "partner");
+    const speaker = this.deps.speaker;
+    const { paused, phase, inputVia } = this.state;
+    if (!line || !speaker || paused || phase === "ai_responding") return;
+    // A microphone that is on would hear the partner and take it for the person.
+    if (phase === "user_turn_open" && inputVia === "voice") return;
+    speaker.cancel();
+    speaker.speak(line.text);
   }
 
   /** Called when the screen is hidden or left: silence everything, keep the words. */
@@ -315,7 +328,7 @@ export class ConversationController {
       this.publish();
       this.scriptedTimer = setTimeout(() => {
         if (seq !== this.requestSeq) return;
-        this.dispatch({ type: "REPLY_DONE", text: CRISIS_REPLY, aside: true });
+        this.dispatch({ type: "REPLY_DONE", text: t(CRISIS_REPLY), aside: true, support: true });
       }, 300);
       return;
     }
@@ -345,21 +358,21 @@ export class ConversationController {
     }).then(
       (reply) => {
         if (seq !== this.requestSeq) return;
-        if (reply.text === CRISIS_REPLY) this.supportSuggested = true;
-        this.dispatch({ type: "REPLY_DONE", text: reply.text, aside: reply.aside });
+        if (reply.support) this.supportSuggested = true;
+        this.dispatch({ type: "REPLY_DONE", text: reply.text, aside: reply.aside, support: reply.support });
       },
       (error: unknown) => {
         if (seq !== this.requestSeq) return;
         const failure =
-          error instanceof PartnerError ? error : new PartnerError("server_error", "Something went wrong.", true);
+          error instanceof PartnerError ? error : new PartnerError("server_error", t("Something went wrong."), true);
         if (failure.code === "aborted") return;
         if (UNREACHABLE.has(failure.code)) {
           // No AI partner to reach: carry straight on rather than stalling the turn.
           this.partner = "scripted";
           this.notice =
             failure.code === "offline"
-              ? "You’re offline, so the scripted partner has taken over. Your words are safe."
-              : "The AI partner isn’t available, so the scripted partner has taken over.";
+              ? t("You’re offline, so the scripted partner has taken over. Your words are safe.")
+              : t("The AI partner isn’t available, so the scripted partner has taken over.");
           this.publish();
           // The scripted line is complete text, so drop any half-arrived reply first.
           this.askScripted(seq, messages);
@@ -375,8 +388,8 @@ export class ConversationController {
     this.scriptedTimer = setTimeout(() => {
       if (seq !== this.requestSeq) return;
       const line = scriptedReply(this.setup.scenario, messages, this.setup.term);
-      if (line.text === CRISIS_REPLY) this.supportSuggested = true;
-      this.dispatch({ type: "REPLY_DONE", text: line.text, aside: line.aside, closing: line.closing, beat: line.beat });
+      if (line.support) this.supportSuggested = true;
+      this.dispatch({ type: "REPLY_DONE", ...line });
     }, delay);
   }
 

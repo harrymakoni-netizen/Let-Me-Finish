@@ -1,3 +1,5 @@
+import { currentLanguage, t } from "../i18n";
+import { CRISIS_REPLY, DECLINED_REPLY, NEUTRAL_LINE } from "../safety/screen";
 import type { ChatMessage, CustomScenario, ListenerManner, Term } from "../types";
 
 /**
@@ -32,7 +34,13 @@ export interface AiReplyRequest {
 export interface AiReply {
   text: string;
   aside: boolean;
+  /** The fixed reply that points to real help. */
+  support?: boolean;
 }
+
+/** The server's own fixed lines arrive in English; everything the AI wrote is already in the right language. */
+const FIXED = [CRISIS_REPLY, DECLINED_REPLY, NEUTRAL_LINE];
+const inTheirLanguage = (text: string) => (FIXED.includes(text) ? t(text) : text);
 
 const NOT_WORTH_RETRYING = new Set(["bad_request", "session_limit", "too_large", "duplicate"]);
 
@@ -51,28 +59,29 @@ export async function requestAiReply(request: AiReplyRequest): Promise<AiReply> 
         manner: request.manner,
         replyLength: request.replyLength,
         term: request.term,
+        language: currentLanguage(),
         messages: request.messages.map((m) => ({ role: m.role, text: m.text })),
       }),
       signal: request.signal,
       cache: "no-store",
     });
   } catch {
-    if (request.signal.aborted) throw new PartnerError("aborted", "Cancelled.", false);
+    if (request.signal.aborted) throw new PartnerError("aborted", t("Cancelled."), false);
     const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     throw new PartnerError(
       offline ? "offline" : "connection",
-      offline ? "You’re offline." : "Couldn’t reach the AI partner.",
+      offline ? t("You’re offline.") : t("Couldn’t reach the AI partner."),
       true,
     );
   }
 
   if (!response.ok || !response.body) {
     let code = "server_error";
-    let message = "The AI partner had a problem.";
+    let message = t("The AI partner had a problem.");
     try {
       const body = (await response.json()) as { code?: string; message?: string };
       if (body.code) code = body.code;
-      if (body.message) message = body.message;
+      if (body.message) message = t(body.message);
     } catch {
       /* keep the defaults */
     }
@@ -92,11 +101,12 @@ export async function requestAiReply(request: AiReplyRequest): Promise<AiReply> 
     } catch {
       return;
     }
-    if (event.t === "delta" && typeof event.text === "string") request.onDelta(event.text);
-    else if (event.t === "done" && typeof event.text === "string") result = { text: event.text, aside: Boolean(event.aside) };
+    if (event.t === "delta" && typeof event.text === "string") request.onDelta(inTheirLanguage(event.text));
+    else if (event.t === "done" && typeof event.text === "string")
+      result = { text: inTheirLanguage(event.text), aside: Boolean(event.aside), support: event.text === CRISIS_REPLY };
     else if (event.t === "error") {
       const code = event.code ?? "server_error";
-      throw new PartnerError(code, event.message ?? "The AI partner had a problem.", !NOT_WORTH_RETRYING.has(code));
+      throw new PartnerError(code, t(event.message ?? "The AI partner had a problem."), !NOT_WORTH_RETRYING.has(code));
     }
   };
 
@@ -114,11 +124,11 @@ export async function requestAiReply(request: AiReplyRequest): Promise<AiReply> 
     handle(buffered + decoder.decode());
   } catch (error) {
     if (error instanceof PartnerError) throw error;
-    if (request.signal.aborted) throw new PartnerError("aborted", "Cancelled.", false);
-    throw new PartnerError("connection", "The connection dropped while the partner was replying.", true);
+    if (request.signal.aborted) throw new PartnerError("aborted", t("Cancelled."), false);
+    throw new PartnerError("connection", t("The connection dropped while the partner was replying."), true);
   }
 
-  if (!result) throw new PartnerError("connection", "The partner’s reply didn’t arrive in full.", true);
+  if (!result) throw new PartnerError("connection", t("The partner’s reply didn’t arrive in full."), true);
   return result;
 }
 

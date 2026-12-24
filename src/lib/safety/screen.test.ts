@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASIDE_PREFIX } from "../conversation/machine";
+import { ASIDE_PREFIX } from "../conversation/aside";
 import { CONTRACT } from "../conversation/prompt";
 import { CRISIS_REPLY, DECLINED_REPLY, NEUTRAL_LINE, brokenRule, suggestsCrisis } from "./screen";
 

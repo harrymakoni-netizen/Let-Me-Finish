@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LifeBuoy, Plus } from "lucide-react";
 import { getScenario } from "@/lib/content/scenarios";
+import { t } from "@/lib/i18n";
 import { makeTx } from "@/lib/terms";
 import { SkipLink } from "./app-shell";
 import { Arc, Mark, Wordmark } from "./brand";
@@ -68,7 +69,7 @@ export function Welcome() {
             className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium text-ink-soft hover:text-ink"
           >
             <LifeBuoy aria-hidden="true" className="size-[1.125rem]" />
-            Support
+            {t("Support")}
           </Link>
         </header>
         <main
@@ -78,24 +79,24 @@ export function Welcome() {
         >
           <div className="lg:self-center lg:pb-20">
             <h1 className="-ml-[0.04em] text-[clamp(3.5rem,15vw,8.5rem)] leading-[0.92] lg:text-[clamp(5.5rem,9.2vw,8.75rem)]">
-              Let me finish
+              {t("Let me finish")}
             </h1>
             <p className="mt-8 max-w-lg text-xl leading-relaxed text-ink-soft sm:text-2xl sm:leading-relaxed">
               Rehearse the conversations that matter with a partner who waits, through every pause and every block, until{" "}
-              <span className="text-ink">you</span> say you’re done. For adults who stammer.
+              <span className="text-ink">{t("you")}</span> say you’re done. For adults who stammer.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
               <ButtonLink href="/start" variant="voice" size="lg">
-                Start as a guest
+                {t("Start as a guest")}
               </ButtonLink>
               <Link
                 href="/privacy"
                 className="inline-flex min-h-11 items-center font-semibold underline decoration-line-strong underline-offset-8 hover:decoration-ink"
               >
-                How your data is handled
+                {t("How your data is handled")}
               </Link>
             </div>
-            <p className="mt-5 text-ink-soft">No account and no voice sample. Set up in a few minutes.</p>
+            <p className="mt-5 text-ink-soft">{t("No account and no voice sample. Set up in a few minutes.")}</p>
           </div>
           <PatienceDemo />
         </main>
@@ -107,11 +108,10 @@ export function Welcome() {
       >
         <div>
           <h2 id="promise" className="max-w-[12ch] text-[min(2.75rem,12vw)] sm:text-6xl">
-            Only you decide when you’re done
+            {t("Only you decide when you’re done")}
           </h2>
           <p className="mt-7 max-w-md text-lg leading-relaxed text-ink-soft">
-            <Mark className="mb-1 mr-1 inline w-12 text-sea" /> Our mark is a fermata. In written music it means “hold this for as
-            long as you like”, and the whole orchestra waits.
+            <Mark className="mb-1 mr-1 inline w-12 text-sea" /> {t("Our mark is a fermata. In written music it means “hold this for as long as you like”, and the whole orchestra waits.")}
           </p>
         </div>
         <dl className="border-b border-line">
@@ -127,12 +127,12 @@ export function Welcome() {
       <section className="bg-surface" aria-labelledby="scenes">
         <div className={`${wide} py-20 sm:py-32`}>
           <h2 id="scenes" className="max-w-[16ch] text-[min(2.75rem,12vw)] sm:text-6xl">
-            Eleven scenes, or write your own
+            {t("Eleven scenes, or write your own")}
           </h2>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-soft">
             A counter, a classroom, a phone that rings. Whatever is{" "}
             <span className="whitespace-nowrap">
-              pink <span aria-hidden="true" className="inline-block size-3 rounded-full bg-voice-art" />
+              {t("pink")} <span aria-hidden="true" className="inline-block size-3 rounded-full bg-voice-art" />
             </span>{" "}
             is you.
           </p>
@@ -154,7 +154,7 @@ export function Welcome() {
 
       <section className={`${wide} py-20 sm:py-32`} aria-labelledby="journey">
         <h2 id="journey" className="max-w-[14ch] text-[min(2.75rem,12vw)] sm:text-6xl">
-          Then go and have the real one
+          {t("Then go and have the real one")}
         </h2>
         <ol className="mt-14 grid grid-cols-1 gap-10 sm:mt-20 lg:grid-cols-4 lg:gap-0">
           {JOURNEY.map(([title, text], i) => (
@@ -191,7 +191,7 @@ export function Welcome() {
       <section className="bg-surface" aria-labelledby="questions">
         <div className={`${wide} grid grid-cols-1 gap-10 py-20 sm:py-32 lg:grid-cols-[1fr_1.5fr] lg:gap-20`}>
           <h2 id="questions" className="text-[min(2.75rem,12vw)] sm:text-6xl">
-            Straight answers
+            {t("Straight answers")}
           </h2>
           <div className="border-t border-line-strong">
             {QUESTIONS.map(([q, a]) => (
@@ -204,8 +204,7 @@ export function Welcome() {
               </details>
             ))}
             <p className="mt-8 max-w-xl leading-relaxed text-ink-soft">
-              Let Me Finish is an early concept. It hasn’t been clinically validated, and its lessons are still waiting for review
-              by a qualified therapist. Every technique in it is optional, and what suits one person may not suit another.
+              {t("Let Me Finish is an early concept. It hasn’t been clinically validated, and its lessons are still waiting for review by a qualified therapist. Every technique in it is optional, and what suits one person may not suit another.")}
             </p>
           </div>
         </div>
@@ -217,23 +216,23 @@ export function Welcome() {
         </div>
         <div className={`${wide} relative flex flex-col items-center pb-24 pt-40 text-center sm:pb-32 sm:pt-72`}>
           <h2 id="begin" className="max-w-[12ch] text-[min(3.25rem,14vw)] sm:text-7xl">
-            Take your time. We’ll wait.
+            {t("Take your time. We’ll wait.")}
           </h2>
           <ButtonLink href="/start" variant="voice" size="lg" className="mt-10">
-            Start as a guest
+            {t("Start as a guest")}
           </ButtonLink>
         </div>
       </section>
 
       <footer className="stage border-t border-line">
         <div className={`${wide} flex flex-wrap items-center justify-between gap-3 py-6 text-ink-soft`}>
-          <span>Your voice. Your words. Your pace.</span>
-          <nav aria-label="Footer" className="flex gap-6">
+          <span>{t("Your voice. Your words. Your pace.")}</span>
+          <nav aria-label={t("Footer")} className="flex gap-6">
             <Link className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink" href="/privacy">
-              Privacy
+              {t("Privacy")}
             </Link>
             <Link className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink" href="/support">
-              Support
+              {t("Support")}
             </Link>
           </nav>
         </div>

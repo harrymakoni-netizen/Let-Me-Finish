@@ -122,7 +122,8 @@ describe("a spoken conversation, end to end", () => {
   it("speaks the opener, listens, waits, and replies only after “I’m finished”", async () => {
     const t = build();
     t.controller.dispatch({ type: "START" });
-    expect(t.speaker.spoken).toEqual(["Hi there!", "What can I get for you?"]);
+    // The whole line at once: it is one recording.
+    expect(t.speaker.spoken).toEqual(["Hi there! What can I get for you?"]);
     expect(t.phase()).toBe("ai_responding");
 
     t.speaker.finish();
@@ -133,7 +134,7 @@ describe("a spoken conversation, end to end", () => {
     // A long, long quiet. Nothing happens, because nothing should.
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(t.phase()).toBe("user_turn_open");
-    expect(t.speaker.spoken).toHaveLength(2);
+    expect(t.speaker.spoken).toHaveLength(1);
 
     t.mic().hear("please");
     t.controller.dispatch({ type: "FINISH_TURN" });
@@ -142,7 +143,7 @@ describe("a spoken conversation, end to end", () => {
     expect(t.state().messages.at(-1)).toMatchObject({ role: "user", text: "a flat white please" });
 
     await vi.advanceTimersByTimeAsync(20);
-    expect(t.speaker.spoken.slice(2)).toEqual(["Sure.", "What size would you like — small, medium or large?"]);
+    expect(t.speaker.spoken.slice(1)).toEqual(["Sure. What size would you like — small, medium or large?"]);
     t.speaker.finish();
     expect(t.phase()).toBe("user_turn_open");
     expect(t.mic().listening).toBe(true);
@@ -280,7 +281,7 @@ describe("the partner", () => {
 
     expect(request!.messages.map((m) => m.role)).toEqual(["partner", "user"]);
     expect(request!.scenarioId).toBe("coffee-order");
-    expect(t.speaker.spoken.slice(2)).toEqual(["Sure.", "What size would you like?"]);
+    expect(t.speaker.spoken.slice(1)).toEqual(["Sure.", "What size would you like?"]);
     expect(t.state().messages.at(-1)).toMatchObject({ role: "partner", text: "Sure. What size would you like?" });
   });
 

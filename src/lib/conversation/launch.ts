@@ -1,15 +1,41 @@
 "use client";
 
 import { consentSnapshot, hasConsent } from "../consent";
-import { conversationTitle, CUSTOM_SCENARIO_ID, getScenario, scenarioFromCustom, type Scenario } from "../content/scenarios";
-import { BrowserRecognizer, browserRecognitionCtor, isAndroid, recognitionLanguage } from "../speech/recognizer";
-import { BrowserSpeaker, type Speaker } from "../speech/speaker";
+import {
+  conversationTitle,
+  CUSTOM_SCENARIO_ID,
+  getScenario,
+  scenarioFromCustom,
+  suits,
+  type Scenario,
+} from "../content/scenarios";
+import { locale, t } from "../i18n";
+import { prefetchClips, type VoiceRole } from "../speech/clips";
+import { BrowserRecognizer, browserRecognitionCtor, isAndroid } from "../speech/recognizer";
+import type { Speaker } from "../speech/speaker";
+import { chosenAccent, createSpeaker } from "../speech/voice";
 import { useApp } from "../store";
 import { makeTx } from "../terms";
-import type { AppData, ConversationSnapshot, CustomScenario, RoleplaySession } from "../types";
+import type { AppData, ConversationSnapshot, CustomScenario, RoleplaySession, TakePart } from "../types";
 import { newId } from "../util";
+import { isAside } from "./aside";
 import { ConversationController } from "./controller";
 import type { MachineConfig } from "./machine";
+import { COMMON_LINES } from "./scripted";
+
+/** Whose voice says a line: the character's, except when it steps out of the scene. */
+function voiceOf(scenario: Scenario): (line: string) => VoiceRole {
+  return (line) => (isAside(line) ? "guide" : scenario.voice);
+}
+
+/** Fetch a scene's recordings while its first screen is being read. */
+export function prepareVoice(scenario: Scenario): void {
+  const { settings, profile } = useApp.getState().data;
+  if (!settings.voice.speakReplies || !settings.voice.natural) return;
+  const tx = makeTx(profile.term);
+  const lines = [scenario.opener ?? "", ...scenario.beats, scenario.closing, COMMON_LINES.again, COMMON_LINES.acknowledgement];
+  void prefetchClips(chosenAccent(), scenario.voice, lines.filter(Boolean).map((line) => tx(line)));
+}
 
 /** Everything needed to begin (or pick up) one conversation. */
 export interface Launch {
@@ -21,10 +47,8 @@ export interface Launch {
 }
 
 export interface LaunchChoices {
-  mode: "voice" | "text";
+  mode: TakePart;
   partner: "ai" | "scripted";
-  /** Whether the browser has a voice to speak replies with. */
-  voiceAvailable: boolean;
 }
 
 interface LaunchParams {
@@ -72,11 +96,11 @@ function freshLaunch(params: LaunchParams, data: AppData): Launch | null {
     if (!journey) return null;
     if (journey.custom) return { scenario: scenarioFromCustom(journey.custom), custom: journey.custom, journeyId: journey.id };
     const scenario = journey.scenarioId ? getScenario(journey.scenarioId) : undefined;
-    if (scenario) return { scenario, journeyId: journey.id };
+    if (scenario && suits(scenario, data.profile.ageGroup)) return { scenario, journeyId: journey.id };
     // A journey with no scene yet: build a simple one from what they wrote.
     const custom: CustomScenario = {
       title: journey.title,
-      partner: "the person you’ll be speaking to",
+      partner: t("the person you’ll be speaking to"),
       setting: journey.title,
       aim: journey.plan.message,
       channel: "in_person",
@@ -91,7 +115,7 @@ function freshLaunch(params: LaunchParams, data: AppData): Launch | null {
   }
   if (params.scenario && params.scenario !== CUSTOM_SCENARIO_ID) {
     const scenario = getScenario(params.scenario);
-    return scenario ? { scenario, fromDaily } : null;
+    return scenario && suits(scenario, data.profile.ageGroup) ? { scenario, fromDaily } : null;
   }
   return null;
 }
@@ -135,15 +159,12 @@ export interface LiveSession {
 export function beginSession(launch: Launch, choices: LaunchChoices): LiveSession {
   const { settings, profile } = useApp.getState().data;
   const tx = makeTx(profile.term);
-  const language = recognitionLanguage();
 
-  const speaker =
-    settings.voice.speakReplies && choices.voiceAvailable && typeof window !== "undefined"
-      ? new BrowserSpeaker(window.speechSynthesis, () => {
-          const v = useApp.getState().data.settings.voice;
-          return { voiceURI: v.voiceURI, rate: v.rate, lang: language };
-        })
-      : null;
+  // The AI partner's replies are new every time, so nobody can have recorded
+  // them. It has the device's voice throughout, rather than two by turns.
+  const speaker = settings.voice.speakReplies
+    ? createSpeaker(voiceOf(launch.scenario), { deviceOnly: choices.partner === "ai" })
+    : null;
   // Must happen inside the tap that starts the conversation.
   speaker?.unlock();
 
@@ -184,7 +205,7 @@ export function beginSession(launch: Launch, choices: LaunchChoices): LiveSessio
     {
       createRecognizer:
         choices.mode === "voice" && Recognition
-          ? (handlers) => new BrowserRecognizer(Recognition, language, handlers, !isAndroid())
+          ? (handlers) => new BrowserRecognizer(Recognition, locale(), handlers, !isAndroid())
           : null,
       speaker,
       persist: save,
@@ -218,7 +239,7 @@ export function sessionRecord(
   return {
     id: snapshot.sessionId,
     scenarioId: snapshot.scenarioId,
-    title: makeTx(data.profile.term)(conversationTitle(snapshot)),
+    title: conversationTitle(snapshot, makeTx(data.profile.term)),
     custom: snapshot.custom,
     journeyId: snapshot.journeyId,
     mode: snapshot.mode,

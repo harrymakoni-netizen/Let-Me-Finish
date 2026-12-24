@@ -3,20 +3,23 @@
 import Link from "next/link";
 import { ExternalLink, LifeBuoy, Phone } from "lucide-react";
 import { REGION_OPTIONS } from "@/lib/content/options";
-import { supportFor, type Contact } from "@/lib/content/support";
-import { useData } from "@/lib/hooks";
+import { contactAction, crisisLines, emergencyNumber, supportFor, type Contact } from "@/lib/content/support";
+import { useData, useTx } from "@/lib/hooks";
+import { rich } from "./language";
+import { t } from "@/lib/i18n";
 
 function ContactRow({ contact }: { contact: Contact }) {
+  const tx = useTx();
   const external = contact.href?.startsWith("http");
   const body = (
     <>
       <span className="block text-ink-soft">{contact.name}</span>
       <span className="mt-0.5 flex items-center gap-2 font-display text-lg font-semibold leading-snug">
-        {contact.action}
+        {contactAction(contact)}
         {external ? <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-sea" /> : null}
         {contact.href?.startsWith("tel") ? <Phone aria-hidden="true" className="size-4 shrink-0 text-sea" /> : null}
       </span>
-      {contact.detail ? <span className="mt-1 block text-[0.9375rem] text-ink-soft">{contact.detail}</span> : null}
+      {contact.detail ? <span className="mt-1 block text-[0.9375rem] text-ink-soft">{tx(contact.detail)}</span> : null}
     </>
   );
   if (!contact.href) return <div className="h-full rounded-field bg-surface p-4 sm:p-5">{body}</div>;
@@ -27,7 +30,7 @@ function ContactRow({ contact }: { contact: Contact }) {
       className="block h-full rounded-field bg-surface p-4 wrap-anywhere transition-shadow hover:shadow-lift sm:p-5"
     >
       {body}
-      {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
+      {external ? <span className="sr-only"> {t("(opens in a new tab)")}</span> : null}
     </a>
   );
 }
@@ -36,7 +39,7 @@ export function ContactList({ contacts }: { contacts: Contact[] }) {
   return (
     <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
       {contacts.map((c) => (
-        <li key={c.name}>
+        <li key={c.name + (c.href ?? "")}>
           <ContactRow contact={c} />
         </li>
       ))}
@@ -49,19 +52,19 @@ export function ContactList({ contacts }: { contacts: Contact[] }) {
  * need more than practice. Calm, plain and honest about what this app is.
  */
 export function SupportPanel({ urgent }: { urgent?: boolean }) {
-  const region = useData((d) => d.profile.region);
-  const support = supportFor(region);
+  const { region, ageGroup } = useData((d) => d.profile);
+  const { emergency } = supportFor(region);
   const regionLabel = REGION_OPTIONS.find((r) => r.id === region)?.label;
 
   return (
     <section aria-labelledby="support-panel-title" className="rounded-card bg-sea-wash p-5 sm:p-7">
       <h2 id="support-panel-title" className="flex items-center gap-2.5 text-xl">
         <LifeBuoy aria-hidden="true" className="size-5 shrink-0 text-sea" />
-        You don’t have to carry this alone
+        {t("You don’t have to carry this alone")}
       </h2>
       <p className="mt-2">
-        This app isn’t monitored and can’t contact anyone for you. These people can listen, today.
-        {region !== "other" && regionLabel ? ` Showing support for ${regionLabel}.` : ""}
+        {t("This app isn’t monitored and can’t contact anyone for you. These people can listen, today.")}
+        {region !== "other" && regionLabel ? ` ${t("Showing support for {place}.", { place: t(regionLabel) })}` : ""}
       </p>
       <p
         // The conversation keeps this line in view while it is the newest thing there.
@@ -70,17 +73,20 @@ export function SupportPanel({ urgent }: { urgent?: boolean }) {
       >
         <Phone aria-hidden="true" className="mt-1 size-4 shrink-0 text-danger" />
         <span>
-          If you might act on thoughts of harming yourself, or you’re in danger, call <strong>{support.emergency.number}</strong>{" "}
-          now.
-          {support.emergency.note ? ` ${support.emergency.note}` : ""}
+          {rich(
+            "If you might act on thoughts of harming yourself, or you’re in danger, call <b>{number}</b> now.",
+            { b: (n) => <strong>{n}</strong> },
+            { number: emergencyNumber(region) },
+          )}
+          {emergency.note ? ` ${t(emergency.note)}` : ""}
         </span>
       </p>
       <div className="mt-2.5">
-        <ContactList contacts={support.crisis} />
+        <ContactList contacts={crisisLines(region, ageGroup)} />
       </div>
       <p className="mt-4">
         <Link href="/support" className="font-semibold text-sea underline underline-offset-4">
-          More support, and other countries
+          {t("More support, and other countries")}
         </Link>
       </p>
     </section>

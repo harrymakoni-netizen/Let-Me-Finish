@@ -1,8 +1,10 @@
 import type { Scenario } from "../content/scenarios";
+import { currentLanguage, t } from "../i18n";
+import { plain } from "../i18n/words";
 import { CRISIS_REPLY, suggestsCrisis } from "../safety/screen";
 import { makeTx } from "../terms";
 import type { ChatMessage, Term } from "../types";
-import { ASIDE_PREFIX } from "./machine";
+import { LISTENING } from "./listening";
 
 /**
  * The scripted partner.
@@ -18,17 +20,19 @@ export interface PartnerLine {
   closing: boolean;
   aside: boolean;
   beat: number;
+  /** This line points to real help. */
+  support?: boolean;
 }
 
-const ASKS_TO_REPEAT =
-  /\b(pardon|say\s+that\s+again|repeat\s+that|can\s+you\s+repeat|could\s+you\s+repeat|didn'?t\s+(catch|hear)|come\s+again|what\s+was\s+that)\b|^\s*(sorry|what)\s*\?*\s*$/i;
-const SAYS_GOODBYE = /\b(bye|goodbye|see\s+you|that'?s\s+(all|everything|it)|nothing\s+else|no\s+thanks?,?\s+that'?s)\b/i;
-const MENTIONS_STAMMER = /\b(stammer|stutter)/i;
-const ASKS_CLINICAL =
-  /\b(diagnos\w*|cure[ds]?|treatment|medication|therap(y|ist)|patholog\w+)\b.*\?|\b(do|did|does)\s+i\s+(stammer|stutter)\b|\bhow\s+(bad|severe)\b/i;
+/** Lines any partner may need, in any scene. */
+export const COMMON_LINES = {
+  again: "Of course.",
+  acknowledgement: "No problem at all.",
+  after: ["Is there anything else you’d like to say?", "Okay.", "Alright."],
+} as const;
 
-const ACKNOWLEDGEMENT = "No problem at all.";
-const AFTER_SCENE = ["Is there anything else you’d like to say?", "Okay.", "Alright."];
+export const CLINICAL_REPLY =
+  "Stepping out of the scene for a moment: I’m a scripted practice partner, so I can’t assess or advise on speech. A qualified {therapist} can, and the Library here has general information. Shall we carry on?";
 
 /**
  * Which line of the script the conversation has reached. Lines spoken by the
@@ -46,7 +50,9 @@ function lastBeat(scenario: Scenario, messages: ChatMessage[]): number {
 
 export function scriptedReply(scenario: Scenario, messages: ChatMessage[], term: Term): PartnerLine {
   const tx = makeTx(term);
-  const said = [...messages].reverse().find((m) => m.role === "user")?.text ?? "";
+  const hears = LISTENING[currentLanguage()];
+  // Empty when they spoke aloud with nothing listening: the scene simply carries on.
+  const said = plain([...messages].reverse().find((m) => m.role === "user")?.text ?? "");
   const previousLine = [...messages].reverse().find((m) => m.role === "partner" && !m.aside);
   const beat = lastBeat(scenario, messages);
 
@@ -56,49 +62,45 @@ export function scriptedReply(scenario: Scenario, messages: ChatMessage[], term:
   }
 
   if (suggestsCrisis(said)) {
-    return { text: CRISIS_REPLY, closing: false, aside: true, beat };
+    return { text: t(CRISIS_REPLY), closing: false, aside: true, beat, support: true };
   }
 
-  if (ASKS_CLINICAL.test(said)) {
-    return {
-      text: tx(
-        `${ASIDE_PREFIX} I’m a scripted practice partner, so I can’t assess or advise on speech. A qualified {therapist} can, and the Library here has general information. Shall we carry on?`,
-      ),
-      closing: false,
-      aside: true,
-      beat,
-    };
+  if (hears.clinical.test(said)) {
+    return { text: tx(CLINICAL_REPLY), closing: false, aside: true, beat };
   }
 
-  if (previousLine && ASKS_TO_REPEAT.test(said)) {
-    const again = previousLine.text.replace(/^Of course\.\s+/, "");
-    return { text: `Of course. ${again}`, closing: false, aside: false, beat };
+  if (previousLine && hears.repeat.test(said)) {
+    const again = t(COMMON_LINES.again);
+    // A line that already opens this way shouldn't do it twice.
+    const line = previousLine.text.startsWith(`${again} `) ? previousLine.text : `${again} ${previousLine.text}`;
+    return { text: line, closing: false, aside: false, beat };
   }
 
   const closingBeat = scenario.beats.length + 1;
   let next = beat + 1;
   // A goodbye skips ahead to the scene's closing line.
-  if (SAYS_GOODBYE.test(said) && next < closingBeat && messages.some((m) => m.role === "partner")) {
+  if (hears.goodbye.test(said) && next < closingBeat && messages.some((m) => m.role === "partner")) {
     next = closingBeat;
   }
 
   let text: string;
   let closing = false;
   if (next <= scenario.beats.length) {
-    text = scenario.beats[next - 1];
+    text = tx(scenario.beats[next - 1]);
   } else if (next === closingBeat) {
-    text = scenario.closing;
+    text = tx(scenario.closing);
     closing = true;
   } else {
-    text = AFTER_SCENE[(next - closingBeat - 1) % AFTER_SCENE.length];
+    text = t(COMMON_LINES.after[(next - closingBeat - 1) % COMMON_LINES.after.length]);
     closing = true;
   }
 
   // Someone mentioning their stammer gets a brief, matter-of-fact reply — once.
-  const alreadyAcknowledged = messages.some((m) => m.role === "partner" && m.text.startsWith(ACKNOWLEDGEMENT));
-  if (MENTIONS_STAMMER.test(said) && !alreadyAcknowledged) {
-    text = `${ACKNOWLEDGEMENT} ${text}`;
+  const acknowledgement = t(COMMON_LINES.acknowledgement);
+  const alreadyAcknowledged = messages.some((m) => m.role === "partner" && m.text.startsWith(acknowledgement));
+  if (hears.stammer.test(said) && !alreadyAcknowledged) {
+    text = `${acknowledgement} ${text}`;
   }
 
-  return { text: tx(text), closing, aside: false, beat: next };
+  return { text, closing, aside: false, beat: next };
 }

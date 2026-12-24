@@ -1,4 +1,7 @@
-import type { ChatMessage } from "../types";
+import { t } from "../i18n";
+import type { ChatMessage, TakePart } from "../types";
+import { speakable } from "../speech/sentences";
+import { isAside } from "./aside";
 
 /**
  * The conversation state machine.
@@ -23,8 +26,11 @@ import type { ChatMessage } from "../types";
 export type Phase = "idle" | "user_turn_open" | "user_turn_ready" | "ai_responding" | "ended";
 
 export interface MachineConfig {
-  /** Whether a microphone is in play at all. Text mode never emits mic effects. */
-  mode: "voice" | "text";
+  /**
+   * How they are taking part. Only "voice" ever emits mic effects: typing needs
+   * none, and "aloud" is speech that nothing listens to.
+   */
+  mode: TakePart;
   whoStarts: "partner" | "user";
   /** The partner's scripted first line, when the partner starts. */
   opener?: string;
@@ -53,6 +59,7 @@ export interface ReplyInProgress {
   muted: boolean;
   aside: boolean;
   closing: boolean;
+  support?: boolean;
   beat?: number;
 }
 
@@ -65,7 +72,7 @@ export interface MachineState {
   /** Words the engine has heard but not yet settled on. */
   interim: string;
   /** How the open turn is being entered right now. */
-  inputVia: "voice" | "text";
+  inputVia: TakePart;
   reply: ReplyInProgress | null;
   /** After "I'm finished": waiting for the final words, or for the person to check them. */
   ready: null | { awaitingTranscript: boolean; empty: boolean };
@@ -78,13 +85,13 @@ export interface MachineState {
 
 export type MachineEvent =
   | { type: "START" }
-  | { type: "OPEN_TURN"; via?: "voice" | "text" }
+  | { type: "OPEN_TURN"; via?: TakePart }
   | { type: "SPEECH_INTERIM"; text: string }
   | { type: "SPEECH_FINAL"; text: string }
   /** The engine has fully stopped: nothing more will arrive for the words it was still weighing. */
   | { type: "SPEECH_SETTLED" }
   | { type: "DRAFT_EDIT"; text: string }
-  | { type: "SWITCH_INPUT"; via: "voice" | "text" }
+  | { type: "SWITCH_INPUT"; via: TakePart }
   | { type: "FINISH_TURN" }
   | { type: "SILENCE_ELAPSED"; seconds: number }
   | { type: "RECOGNIZER_STOPPED"; reason: "engine" | "no-speech" | "network" }
@@ -93,7 +100,7 @@ export type MachineEvent =
   | { type: "CONFIRM_SEND"; text?: string }
   | { type: "KEEP_TALKING" }
   | { type: "REPLY_DELTA"; text: string }
-  | { type: "REPLY_DONE"; text: string; aside?: boolean; closing?: boolean; beat?: number }
+  | { type: "REPLY_DONE"; text: string; aside?: boolean; closing?: boolean; beat?: number; support?: boolean }
   | { type: "REPLY_FAILED"; message: string; canRetry: boolean }
   | { type: "SPEAKING_DONE" }
   | { type: "RETRY_REPLY" }
@@ -118,8 +125,6 @@ export interface Transition {
   state: MachineState;
   effects: Effect[];
 }
-
-export const ASIDE_PREFIX = "Stepping out of the scene for a moment:";
 
 export function initialState(messages: ChatMessage[] = [], draft = ""): MachineState {
   return {
@@ -154,39 +159,7 @@ function joinWords(a: string, b: string): string {
   return `${left} ${right}`;
 }
 
-const NON_TERMINAL = /(?:\b(?:mr|mrs|ms|dr|prof|st|vs|etc|no|e\.g|i\.e)|\b[A-Za-z])$/i;
-
-/**
- * Split off the complete sentences in `text` after `from` so they can be
- * spoken while the rest is still arriving. With `final`, the remainder goes too.
- */
-export function speakable(text: string, from: number, final: boolean): { chunks: string[]; upTo: number } {
-  const chunks: string[] = [];
-  let cursor = from;
-  const boundary = /[.!?…]+["'”’)\]]*(?:\s+|$)/g;
-  boundary.lastIndex = from;
-  let match: RegExpExecArray | null;
-  while ((match = boundary.exec(text)) !== null) {
-    const end = match.index + match[0].length;
-    const atEnd = end >= text.length;
-    // Mid-stream we cannot know a sentence has ended until something follows it.
-    if (atEnd && !final) break;
-    const candidate = text.slice(cursor, match.index);
-    // "Dr." or an initial is not the end of a sentence.
-    if (match[0].trim().startsWith(".") && NON_TERMINAL.test(candidate) && !atEnd) continue;
-    const sentence = text.slice(cursor, end).trim();
-    if (sentence) chunks.push(sentence);
-    cursor = end;
-  }
-  if (final && cursor < text.length) {
-    const rest = text.slice(cursor).trim();
-    if (rest) chunks.push(rest);
-    cursor = text.length;
-  }
-  return { chunks, upTo: cursor };
-}
-
-function userMessage(text: string, via: "voice" | "text", edited = false): ChatMessage {
+function userMessage(text: string, via: TakePart, edited = false): ChatMessage {
   return { id: messageId(), role: "user", text, at: new Date().toISOString(), via, ...(edited ? { edited } : {}) };
 }
 
@@ -197,6 +170,7 @@ function partnerMessage(reply: ReplyInProgress): ChatMessage {
     text: reply.text.trim(),
     at: new Date().toISOString(),
     ...(reply.aside ? { aside: true } : {}),
+    ...(reply.support ? { support: true } : {}),
     ...(reply.beat !== undefined ? { beat: reply.beat } : {}),
   };
 }
@@ -209,9 +183,14 @@ function same(state: MachineState): Transition {
   return { state, effects: [] };
 }
 
+/** They can always type instead, but nothing turns a microphone on that they didn't choose at the start. */
+function allows(config: MachineConfig, via: TakePart): boolean {
+  return via === "text" || via === config.mode;
+}
+
 /** Open the person's turn. Always silences the partner first. */
-function openTurn(state: MachineState, config: MachineConfig, via?: "voice" | "text"): Transition {
-  const inputVia: "voice" | "text" = config.mode === "text" ? "text" : (via ?? "voice");
+function openTurn(state: MachineState, config: MachineConfig, via: TakePart = config.mode): Transition {
+  const inputVia = allows(config, via) ? via : config.mode;
   const next: MachineState = {
     ...state,
     phase: "user_turn_open",
@@ -230,8 +209,8 @@ function openTurn(state: MachineState, config: MachineConfig, via?: "voice" | "t
 /** What happens once the partner's reply is fully delivered. */
 function afterReply(state: MachineState, config: MachineConfig): Transition {
   const base: MachineState = { ...state, reply: null, openAfterReply: false };
-  const shouldOpen = state.openAfterReply || config.mode === "text" || config.autoListen;
-  if (shouldOpen && !state.paused) return openTurn(base, config, config.mode === "text" ? "text" : "voice");
+  const shouldOpen = state.openAfterReply || config.mode !== "voice" || config.autoListen;
+  if (shouldOpen && !state.paused) return openTurn(base, config);
   return { state: { ...base, phase: "idle" }, effects: [{ type: "persist" }] };
 }
 
@@ -255,6 +234,11 @@ function sendTurn(state: MachineState, text: string, edited: boolean): Transitio
 
 function speakNew(reply: ReplyInProgress, config: MachineConfig, paused: boolean): { reply: ReplyInProgress; effects: Effect[] } {
   if (!config.speakReplies || reply.muted || paused) return { reply, effects: [] };
+  // A line that arrived whole is said whole, so a recorded voice can say it in one breath.
+  if (reply.complete && reply.spokenUpTo === 0) {
+    const text = reply.text.trim();
+    return { reply: { ...reply, spokenUpTo: reply.text.length }, effects: text ? [{ type: "tts.speak", text }] : [] };
+  }
   const { chunks, upTo } = speakable(reply.text, reply.spokenUpTo, reply.complete);
   if (chunks.length === 0) return { reply, effects: [] };
   return {
@@ -371,7 +355,9 @@ export function transition(state: MachineState, event: MachineEvent, config: Mac
 
     case "SWITCH_INPUT": {
       if (state.phase !== "user_turn_open") return same(state);
-      if (config.mode === "text" || event.via === state.inputVia) return same(state);
+      if (event.via === state.inputVia || !allows(config, event.via)) return same(state);
+      // With no microphone in play, this only changes what is on the screen.
+      if (config.mode !== "voice") return same({ ...state, inputVia: event.via });
       if (event.via === "text") {
         // Words the engine is still weighing arrive (or are folded in) once it has stopped.
         if (state.paused) return same({ ...state, inputVia: "text", draft: joinWords(state.draft, state.interim), interim: "" });
@@ -391,6 +377,8 @@ export function transition(state: MachineState, event: MachineEvent, config: Mac
         if (!state.draft.trim()) return same(state);
         return sendTurn(state, state.draft, false);
       }
+      // Said aloud with nothing listening: there are no words to wait for.
+      if (state.inputVia === "aloud") return sendTurn(state, state.draft, false);
       return {
         state: { ...state, phase: "user_turn_ready", ready: { awaitingTranscript: true, empty: false } },
         effects: [{ type: "mic.stop", finalize: true }],
@@ -422,12 +410,12 @@ export function transition(state: MachineState, event: MachineEvent, config: Mac
     case "MIC_ERROR": {
       const message =
         event.code === "not-allowed"
-          ? "The microphone is blocked for this site. You can type instead, or allow the microphone in your browser settings."
+          ? t("The microphone is blocked for this site. You can type instead, or allow the microphone in your browser settings.")
           : event.code === "network"
-            ? "Speech recognition needs a connection in this browser. You can type instead, or switch to on-device recognition in Settings."
+            ? t("Speech recognition needs a connection in this browser. You can type instead.")
             : event.code === "audio"
-              ? "No microphone was found. You can type instead."
-              : "Speech recognition isn’t available right now. You can type instead.";
+              ? t("No microphone was found. You can type instead.")
+              : t("Speech recognition isn’t available right now. You can type instead.");
       const error: MachineError = { kind: "mic", message, canRetry: event.code !== "not-allowed" };
       if (state.phase === "user_turn_open") {
         // The turn stays open and nothing already said is lost.
@@ -495,7 +483,7 @@ export function transition(state: MachineState, event: MachineEvent, config: Mac
       // If it differs (the reply was replaced by a safety check), start over.
       const continues = finalText.startsWith(streamed.trimEnd());
       const text = continues && streamed.length > 0 ? streamed.trimEnd() + finalText.slice(streamed.trimEnd().length) : finalText;
-      const aside = event.aside ?? text.startsWith(ASIDE_PREFIX);
+      const aside = event.aside ?? isAside(text);
       const reply: ReplyInProgress = {
         ...state.reply,
         text,
@@ -503,6 +491,7 @@ export function transition(state: MachineState, event: MachineEvent, config: Mac
         complete: true,
         aside,
         closing: Boolean(event.closing),
+        support: event.support,
         beat: event.beat,
       };
       const withMessage: MachineState = {

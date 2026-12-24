@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type ComponentProps, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 import type { Rating } from "@/lib/types";
 import { cx } from "@/lib/util";
 
@@ -25,7 +26,7 @@ export function Field({
     <div className="space-y-1.5">
       <label htmlFor={id} className="block font-semibold">
         {label}
-        {optional ? <span className="ml-2 font-normal text-ink-faint">Optional</span> : null}
+        {optional ? <span className="ml-2 font-normal text-ink-faint">{t("Optional")}</span> : null}
       </label>
       {hint ? (
         <p id={hintId} className="text-[0.9375rem] text-ink-soft">
@@ -91,6 +92,30 @@ export function Select({
         </select>
       )}
     </Field>
+  );
+}
+
+/** Something to agree to, in full, before going on. */
+export function CheckRow({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      className={cx(
+        "flex min-h-16 cursor-pointer items-start gap-4 rounded-field border bg-surface px-5 py-5 text-lg leading-snug transition-colors",
+        "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
+        checked ? "border-sea" : "border-line-strong hover:border-ink",
+      )}
+    >
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>{children}</span>
+    </label>
   );
 }
 
@@ -263,7 +288,7 @@ export function RatingScale({
                   className="sr-only"
                   checked={checked}
                   onChange={() => onChange(n)}
-                  aria-label={`${n} out of 5${end}`}
+                  aria-label={`${t("{n} out of 5", { n })}${end}`}
                 />
                 <span aria-hidden="true">{n}</span>
               </label>
@@ -276,7 +301,7 @@ export function RatingScale({
             className="min-h-11 rounded-lg px-2 text-[0.9375rem] text-ink-soft underline underline-offset-4 hover:text-ink"
             onClick={() => onChange(undefined)}
           >
-            Clear
+            {t("Clear")}
           </button>
         ) : null}
       </div>

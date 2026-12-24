@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Info, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
+import { t } from "@/lib/i18n";
 import { cx } from "@/lib/util";
 
 export function Card({
@@ -240,7 +241,7 @@ export function Track({ stages, current, className }: { stages: readonly string[
                 )}
               >
                 {stage}
-                <span className="sr-only">{state === "past" ? " (behind you)" : state === "here" ? " (you are here)" : ""}</span>
+                <span className="sr-only">{state === "past" ? t(" (behind you)") : state === "here" ? t(" (you are here)") : ""}</span>
               </span>
             </li>
           );

@@ -412,6 +412,17 @@ a {
   scroll-behavior: auto !important;
 }
 
+/* Wait for the words in the chosen language, but never for long (see app/layout.tsx). */
+:root[data-translating] body {
+  visibility: hidden;
+  animation: show 1ms 3s both !important;
+}
+@keyframes show {
+  to {
+    visibility: visible;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    The stage and the arc
    --------------------------------------------------------------------------- */

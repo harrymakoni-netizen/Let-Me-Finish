@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type PointerEvent } from "react";
+import { midSentence, t } from "@/lib/i18n";
 import type { ISO } from "@/lib/types";
 import { cx, formatDay } from "@/lib/util";
 
@@ -44,10 +45,12 @@ export function Trend({
         {title}
       </h3>
       <p className="mt-1 min-h-6 text-[0.9375rem] text-ink-soft" aria-hidden={near !== null}>
-        {shown ? `${formatDay(shown.at)}: ${shown.value} of 5` : `Most recently ${latest.value} of 5, ${formatDay(latest.at)}`}
+        {shown
+          ? t("{date}: {n} of 5", { date: formatDay(shown.at), n: shown.value })
+          : t("Most recently {n} of 5, {date}", { date: formatDay(latest.at), n: latest.value })}
       </p>
       <div className="mt-4" aria-hidden="true">
-        <p className="text-sm text-ink-faint">5, {high.toLowerCase()}</p>
+        <p className="text-sm text-ink-faint">5, {midSentence(high)}</p>
         <div
           className="relative my-1.5 h-32 touch-pan-y"
           onPointerMove={find}
@@ -84,24 +87,25 @@ export function Trend({
             />
           ))}
         </div>
-        <p className="text-sm text-ink-faint">1, {low.toLowerCase()}</p>
+        <p className="text-sm text-ink-faint">1, {midSentence(low)}</p>
       </div>
       <details className="mt-3">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-semibold text-sea">
-          Show as a table<span className="sr-only">: {title}</span>
+          {t("Show as a table")}
+          <span className="sr-only">: {title}</span>
         </summary>
         <table className="mt-1 w-full text-left text-[0.9375rem]">
           <thead className="text-ink-soft">
             <tr>
-              <th className="py-1.5 font-normal">Date</th>
-              <th className="py-1.5 font-normal">Rating</th>
+              <th className="py-1.5 font-normal">{t("Date")}</th>
+              <th className="py-1.5 font-normal">{t("Rating")}</th>
             </tr>
           </thead>
           <tbody>
             {[...points].reverse().map((p, i) => (
               <tr key={`${p.at}-${i}`} className="border-t border-line">
                 <td className="py-1.5">{formatDay(p.at)}</td>
-                <td className="py-1.5">{p.value} of 5</td>
+                <td className="py-1.5">{t("{n} of 5", { n: p.value })}</td>
               </tr>
             ))}
           </tbody>

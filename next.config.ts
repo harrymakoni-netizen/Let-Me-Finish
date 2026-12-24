@@ -26,11 +26,6 @@ const connectSrc = [
   "'self'",
   supabaseOrigin,
   supabaseOrigin?.replace(/^http/, "ws"),
-  // On-device speech recognition downloads its model once from Hugging Face,
-  // then runs entirely in the browser. No audio is ever sent there.
-  "https://huggingface.co",
-  "https://*.huggingface.co",
-  "https://*.hf.co",
   isDev ? "ws:" : null,
 ]
   .filter(Boolean)
@@ -38,8 +33,7 @@ const connectSrc = [
 
 const csp = [
   "default-src 'self'",
-  // 'wasm-unsafe-eval' lets the on-device speech model run; nothing else may eval.
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
@@ -95,6 +89,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      {
+        // Each recording is named after its words and never changes.
+        source: "/voice/(.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+      },
       {
         source: "/sw.js",
         headers: [

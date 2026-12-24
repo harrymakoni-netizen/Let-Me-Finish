@@ -1,3 +1,4 @@
+import { locale, t } from "./i18n";
 import type { Day, ID, ISO } from "./types";
 
 export function newId(): ID {
@@ -35,26 +36,31 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 }
 
 /** "3 Nov", "3 Nov 2025" when the year differs from now. */
-export function formatDay(value: ISO | Day | Date, locale?: string): string {
+export function formatDay(value: ISO | Day | Date): string {
   const d =
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
       ? new Date(`${value}T12:00:00`)
       : new Date(value);
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(locale, {
+  return d.toLocaleDateString(locale(), {
     day: "numeric",
     month: "short",
     ...(sameYear ? {} : { year: "numeric" }),
   });
 }
 
+/** "24 December 2026": the same whenever it is read, so it can go on a page made in advance. */
+export function formatDate(day: Day): string {
+  return new Date(`${day}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
+}
+
 export function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.round(totalSeconds));
   const m = Math.floor(s / 60);
   const rest = s % 60;
-  if (m === 0) return `${rest} sec`;
-  if (rest === 0) return `${m} min`;
-  return `${m} min ${rest} sec`;
+  if (m === 0) return t("{n} sec", { n: rest });
+  if (rest === 0) return t("{n} min", { n: m });
+  return `${t("{n} min", { n: m })} ${t("{n} sec", { n: rest })}`;
 }
 
 /** Trim and collapse whitespace; cap length without cutting mid-surrogate. */

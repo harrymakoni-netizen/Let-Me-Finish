@@ -3,10 +3,11 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
-import { applyRevocation, grant, revoke } from "./consent";
+import { consentsFor, grant, outgrown, withdraw } from "./consent";
 import { isComplete } from "./daily";
 import { STORAGE_KEY, UI_PREFS_KEY, initialData, normalise, pruneExpired } from "./data";
 import type {
+  AgeGroup,
   AppData,
   AuditAction,
   CheckIn,
@@ -91,13 +92,14 @@ export interface AppStore {
   data: AppData;
 
   // setup
-  confirmAge: () => void;
+  /** Who this is for. `grownUp` is true when an adult is setting it up for a child. */
+  setAgeGroup: (group: AgeGroup, grownUp?: boolean) => void;
   setConsent: (purpose: ConsentPurpose, granted: boolean) => void;
   updateProfile: (patch: Partial<Profile>) => void;
   completeOnboarding: () => void;
 
   // settings
-  updateSettings: (patch: Partial<Pick<Settings, "theme" | "fontScale" | "motion" | "contrast">>) => void;
+  updateSettings: (patch: Partial<Pick<Settings, "language" | "theme" | "fontScale" | "motion" | "contrast">>) => void;
   updateVoice: (patch: Partial<VoiceSettings>) => void;
   updatePartner: (patch: Partial<PartnerSettings>) => void;
   updateRetention: (patch: Partial<RetentionSettings>) => void;
@@ -165,18 +167,33 @@ export const useApp = create<AppStore>()(
       return {
         data: initialData(),
 
-        confirmAge: () => mutate((d) => ({ ...d, ageConfirmedAt: d.ageConfirmedAt ?? nowIso() })),
+        setAgeGroup: (ageGroup, grownUp) =>
+          mutate((d) => {
+            const next: AppData = {
+              ...d,
+              ageConfirmedAt: nowIso(),
+              grownUpAt: grownUp ? nowIso() : d.grownUpAt,
+              // A scene for one age is no use to another.
+              activeConversation: ageGroup === d.profile.ageGroup ? d.activeConversation : null,
+              profile: {
+                ...d.profile,
+                ageGroup,
+                // A child speaks aloud with nothing listening. Anyone else starts the same way, and can choose.
+                mode: ageGroup === "child" ? "aloud" : d.profile.mode,
+              },
+            };
+            return outgrown(next).reduce((data, purpose) => audit(withdraw(data, purpose), "consent.revoked", purpose), next);
+          }),
 
         setConsent: (purpose, granted) =>
           mutate((d) => {
             if (granted) {
+              if (!consentsFor(d.profile.ageGroup).includes(purpose)) return d;
               const consents = grant(d.consents, purpose);
               if (consents === d.consents) return d;
               return audit({ ...d, consents }, "consent.granted", purpose);
             }
-            const consents = revoke(d.consents, purpose);
-            const next = applyRevocation({ ...d, consents }, purpose);
-            return audit(next, "consent.revoked", purpose);
+            return audit(withdraw(d, purpose), "consent.revoked", purpose);
           }),
 
         updateProfile: (patch) => mutate((d) => ({ ...d, profile: { ...d.profile, ...patch } })),

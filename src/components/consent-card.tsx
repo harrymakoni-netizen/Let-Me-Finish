@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { CONSENTS } from "@/lib/consent";
 import { useApp, useConsent, useTx } from "@/lib/hooks";
+import { t } from "@/lib/i18n";
 import type { ConsentPurpose } from "@/lib/types";
 import { Button } from "./ui/button";
 
@@ -14,13 +15,14 @@ export function ConsentDetails({ purpose }: { purpose: ConsentPurpose }) {
   return (
     <details>
       <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-semibold text-sea">
-        What this means<span className="sr-only">: {def.title}</span>
+        {t("What this means")}
+        <span className="sr-only">: {t(def.title)}</span>
       </summary>
       <ul className="mb-3 mt-1 list-disc space-y-1.5 pl-5 text-[0.9375rem] text-ink-soft">
         {def.details.map((d) => (
           <li key={d}>{tx(d)}</li>
         ))}
-        <li>If you switch it off later: {tx(def.whenOff)}</li>
+        <li>{t("If you switch it off later: {effect}", { effect: tx(def.whenOff) })}</li>
       </ul>
     </details>
   );
@@ -45,10 +47,10 @@ export function ConsentCard({
   if (granted) return null;
   const def = CONSENTS[purpose];
   return (
-    <section aria-label={def.title} className="rounded-field bg-sea-wash p-5">
+    <section aria-label={t(def.title)} className="rounded-field bg-sea-wash p-5">
       <h3 className="flex items-center gap-2.5 text-lg">
         <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-sea" />
-        {def.title}
+        {t(def.title)}
       </h3>
       <p className="mt-2">{tx(def.summary)}</p>
       <ConsentDetails purpose={purpose} />

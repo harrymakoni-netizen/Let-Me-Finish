@@ -5,6 +5,7 @@ import { useState } from "react";
 import { conversationTitle } from "@/lib/content/scenarios";
 import { nextStep, stepsFor, type DailyStep } from "@/lib/daily";
 import { useApp, useData, useNow, useTx } from "@/lib/hooks";
+import { locale, midSentence, msg, t } from "@/lib/i18n";
 import type { DailySession, SelfRatings } from "@/lib/types";
 import { cx, dayOf, formatDay } from "@/lib/util";
 import { Ratings } from "../ratings";
@@ -13,17 +14,19 @@ import { Band, LinkRow, SectionTitle, titleClass } from "../ui/layout";
 import { Arc, Mark } from "../brand";
 
 function greeting(hour: number) {
-  if (hour < 5) return "Still up";
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 5) return [msg("Still up"), msg("Still up, {name}")];
+  if (hour < 12) return [msg("Good morning"), msg("Good morning, {name}")];
+  if (hour < 18) return [msg("Good afternoon"), msg("Good afternoon, {name}")];
+  return [msg("Good evening"), msg("Good evening, {name}")];
 }
 
-const STAGE = { prepare: "Prepare", rehearse: "Rehearse", attempt: "Do it", reflect: "Reflect", done: "Done" };
+const STAGE = { prepare: msg("Prepare"), rehearse: msg("Rehearse"), attempt: msg("Do it"), reflect: msg("Look back"), done: msg("Done") };
 
 export function HomeScreen() {
+  const tx = useTx();
   const now = useNow();
   const name = useData((d) => d.profile.preferredName);
+  const [plain, named] = greeting(now.getHours());
   const day = dayOf(now);
   const session = useData((d) => d.daily.find((s) => s.day === day));
   const active = useData((d) => d.activeConversation);
@@ -47,17 +50,16 @@ export function HomeScreen() {
           </div>
           <div className="relative lg:max-w-[38rem]">
             <p className="text-ink-soft">
-              {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+              {now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}
             </p>
             <h1 className={cx(titleClass, "mt-2")}>
-              {greeting(now.getHours())}
-              {name ? `, ${name}` : ""}
+              {name ? t(named, { name }) : t(plain)}
             </h1>
             {session ? (
               <p className="mt-5 text-lg text-ink-soft sm:text-xl">
                 {nextStep(session)
-                  ? "Pick up wherever you like. Any step can be skipped."
-                  : "That’s today done. Nothing else is expected of you."}
+                  ? t("Pick up wherever you like. Any step can be skipped.")
+                  : t("That’s today done. Nothing else is expected of you.")}
               </p>
             ) : (
               <StartToday />
@@ -66,33 +68,33 @@ export function HomeScreen() {
         </div>
       </Band>
 
-      {active ? <PickItUp title={conversationTitle(active)} /> : null}
+      {active ? <PickItUp title={conversationTitle(active, tx)} /> : null}
 
       <div className={cx("grid grid-cols-1 gap-x-16 gap-y-14", session && "lg:grid-cols-[1.45fr_1fr]")}>
         {session ? <TodaySession session={session} /> : null}
         <section aria-labelledby="ahead">
-          <SectionTitle id="ahead">Coming up in real life</SectionTitle>
+          <SectionTitle id="ahead">{t("Coming up in real life")}</SectionTitle>
           <div className={cx("grid grid-cols-1 gap-3", !session && "md:grid-cols-2")}>
             {open.map((j) => (
               <LinkRow
                 key={j.id}
                 href={`/journeys/view?id=${j.id}`}
                 title={j.title}
-                detail={`Next: ${STAGE[j.stage].toLowerCase()}`}
+                detail={t("Next: {stage}", { stage: midSentence(t(STAGE[j.stage])) })}
                 meta={j.targetDate ? formatDay(j.targetDate) : undefined}
               />
             ))}
             {open.length < 2 ? (
               <LinkRow
                 href="/journeys?new=1"
-                title={open.length ? "Plan another conversation" : "Plan a real conversation"}
-                detail="Prepare, rehearse, do it, look back."
+                title={open.length ? t("Plan another conversation") : t("Plan a real conversation")}
+                detail={t("Prepare, rehearse, do it, look back.")}
               />
             ) : null}
             <LinkRow
               href="/card"
-              title="A card to show someone"
-              detail="Your own words, full screen, for when it’s easier to show than say."
+              title={t("A card to show someone")}
+              detail={t("Your own words, full screen, for when it’s easier to show than say.")}
             />
           </div>
         </section>
@@ -102,15 +104,14 @@ export function HomeScreen() {
 }
 
 function PickItUp({ title }: { title: string }) {
-  const tx = useTx();
   return (
     <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-card bg-sea-wash px-5 py-4 sm:px-7">
       <p>
-        <span className="block font-semibold">You’re part-way through a conversation.</span>
-        <span className="text-ink-soft">{tx(title)}. Everything you said is still there.</span>
+        <span className="block font-semibold">{t("You’re part-way through a conversation.")}</span>
+        <span className="text-ink-soft">{t("{scene}. Everything you said is still there.", { scene: title })}</span>
       </p>
       <ButtonLink href="/talk/session?resume=1" size="sm">
-        Pick it up
+        {t("Pick it up")}
       </ButtonLink>
     </div>
   );
@@ -120,17 +121,16 @@ function StartToday() {
   const startDaily = useApp((s) => s.startDaily);
   const usual = useData((d) => d.profile.sessionLength);
   const options = [
-    { length: "short" as const, label: "Short, 5–10 min" },
-    { length: "standard" as const, label: "Longer, 15–20 min" },
+    { length: "short" as const, label: t("Short, 5–10 min") },
+    { length: "standard" as const, label: t("Longer, 15–20 min") },
   ].sort((a, b) => Number(b.length === usual) - Number(a.length === usual));
   return (
     <section aria-labelledby="today" className="mt-6">
       <h2 id="today" className="sr-only">
-        Today
+        {t("Today")}
       </h2>
       <p className="max-w-lg text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">
-        A few minutes is enough. Check in, try an exercise, have a conversation. Skip any part, stop at any time. There’s no
-        streak to keep.
+        {t("A few minutes is enough. Check in, try an exercise, have a conversation. Skip any part, stop at any time. There’s no streak to keep.")}
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         {options.map((o, i) => (
@@ -154,7 +154,7 @@ function TodaySession({ session }: { session: DailySession }) {
   return (
     <section aria-labelledby="today">
       <h2 id="today" className="mb-5 text-[1.75rem] sm:text-3xl">
-        Today
+        {t("Today")}
       </h2>
       <ol>
         {steps.map((step, i) => (
@@ -174,7 +174,7 @@ function TodaySession({ session }: { session: DailySession }) {
       </ol>
       {session.length === "short" && !current ? (
         <TextButton className="mt-3" onClick={() => startDaily("standard")}>
-          Add two more steps
+          {t("Add two more steps")}
         </TextButton>
       ) : null}
     </section>
@@ -225,18 +225,20 @@ function StepRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4">
           <div>
-            <h3 className={cx("leading-9", open && !settled ? "text-2xl" : "text-xl")}>{step.title}</h3>
+            <h3 className={cx("leading-9", open && !settled ? "text-2xl" : "text-xl")}>{t(step.title)}</h3>
             <p className="text-[0.9375rem] text-ink-soft">
-              {settled ? (status === "done" ? "Done" : "Skipped, which is fine") : `${step.detail} About ${step.minutes} min.`}
+              {settled ? (status === "done" ? t("Done") : t("Skipped, which is fine")) : t("{what} About {n} min.", { what: t(step.detail), n: step.minutes })}
             </p>
           </div>
           {settled ? (
             <TextButton onClick={() => onSet("todo")}>
-              Undo<span className="sr-only"> {step.title}</span>
+              {t("Undo")}
+              <span className="sr-only"> {t(step.title)}</span>
             </TextButton>
           ) : !open ? (
             <TextButton onClick={onOpen}>
-              Do this now<span className="sr-only">: {step.title}</span>
+              {t("Do this now")}
+              <span className="sr-only">: {t(step.title)}</span>
             </TextButton>
           ) : null}
         </div>
@@ -250,7 +252,7 @@ function StepRow({
             ) : null}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {step.href ? (
-                <ButtonLink href={step.href}>{step.action}</ButtonLink>
+                <ButtonLink href={step.href}>{t(step.action ?? "")}</ButtonLink>
               ) : (
                 <Button
                   onClick={() => {
@@ -259,18 +261,18 @@ function StepRow({
                     onSet("done");
                   }}
                 >
-                  Save
+                  {t("Save")}
                 </Button>
               )}
               {/* On a phone these take a line of their own, lined up with the button above. */}
               <div className={cx("flex flex-wrap", step.href && "max-sm:-ml-5 max-sm:w-full")}>
                 {step.href ? (
                   <Button variant="quiet" onClick={() => onSet("done")}>
-                    Mark as done
+                    {t("Mark as done")}
                   </Button>
                 ) : null}
                 <Button variant="quiet" onClick={() => onSet("skipped")}>
-                  Skip
+                  {t("Skip")}
                 </Button>
               </div>
             </div>

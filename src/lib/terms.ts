@@ -1,9 +1,11 @@
+import { t, type Vars } from "./i18n";
 import type { Term } from "./types";
 
 /**
  * People call their own speech different things. Copy is written once with
  * placeholders — "{stammer}", "{stammering}", "{therapist}" — and rendered in
- * the person's own words.
+ * the person's own words. The other languages each have one usual word, which
+ * their translations simply use.
  */
 
 const WORDS: Record<Term, Record<string, string>> = {
@@ -35,11 +37,11 @@ const WORDS: Record<Term, Record<string, string>> = {
   },
 };
 
-export type Tx = (text: string) => string;
+export type Tx = (text: string, vars?: Vars) => string;
 
 export function makeTx(term: Term): Tx {
   const words = WORDS[term];
-  return (text) => text.replace(/\{([A-Za-z]+)\}/g, (whole, key: string) => words[key] ?? whole);
+  return (text, vars) => t(text, vars ? { ...words, ...vars } : words);
 }
 
 export const TERM_KEYS = Object.keys(WORDS.stammer);

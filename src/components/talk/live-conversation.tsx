@@ -13,9 +13,11 @@ import {
   Play,
   RotateCcw,
   SkipForward,
+  Speech,
   Square,
   StickyNote,
   UserRound,
+  Volume2,
 } from "lucide-react";
 import {
   Fragment,
@@ -28,18 +30,18 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Arc } from "@/components/brand";
+import { Arc, Mark } from "@/components/brand";
 import { ReportDialog } from "@/components/report-dialog";
 import { SupportPanel } from "@/components/support-panel";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Callout } from "@/components/ui/layout";
 import { SUPPORT_OPTIONS, labelFor } from "@/lib/content/options";
-import { CRISIS_REPLY } from "@/lib/safety/screen";
-import { partnerNames, type Scenario } from "@/lib/content/scenarios";
+import { partnerNames, sceneWords, type Scenario } from "@/lib/content/scenarios";
+import { withoutAside } from "@/lib/conversation/aside";
 import type { ConversationController } from "@/lib/conversation/controller";
 import type { MachineState } from "@/lib/conversation/machine";
-import { ASIDE_PREFIX } from "@/lib/conversation/machine";
+import { t } from "@/lib/i18n";
 import { useApp, useData, useTx } from "@/lib/hooks";
 import type { ChatMessage } from "@/lib/types";
 import { cx } from "@/lib/util";
@@ -47,8 +49,11 @@ import { cx } from "@/lib/util";
 /** What ends a turn, said truthfully for the settings in force. */
 export function turnRule(partnerName: string, autoEndSeconds: number | null): string {
   return autoEndSeconds === null
-    ? `${partnerName} replies only after you press “I’m finished”. Silence never ends your turn.`
-    : `Your turn ends when you press “I’m finished”, or after ${autoEndSeconds} seconds of silence once you’ve spoken, as you chose in Settings.`;
+    ? t("{name} replies only after you press “I’m finished”. Silence never ends your turn.", { name: partnerName })
+    : t(
+        "Your turn ends when you press “I’m finished”, or after {n} seconds of silence once you’ve spoken, as you chose in Settings.",
+        { n: autoEndSeconds },
+      );
 }
 
 /**
@@ -76,11 +81,11 @@ export function LiveConversation({
 }) {
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
   const m = view.machine;
-  const tx = useTx();
+  const words = sceneWords(scenario, useTx());
   const [report, setReport] = useState<{ open: boolean; context?: string }>({ open: false });
   const [notesOpen, setNotesOpen] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
-  const { start: partnerName, isName } = partnerNames(scenario.partner);
+  const { start: partnerName, isName } = partnerNames(scenario);
 
   usePauseWhenHidden(controller);
   useKeepAwake(m.phase !== "ended" && !m.paused);
@@ -89,7 +94,7 @@ export function LiveConversation({
   const newestFirst = [...m.messages].reverse();
   const turnsTaken = m.messages.filter((x) => x.role === "user").length;
   // Real support belongs right under the words that offer it, and stays there if they carry on.
-  const supportUnder = newestFirst.find((x) => x.text === CRISIS_REPLY)?.id;
+  const supportUnder = newestFirst.find((x) => x.support)?.id;
   const urgent = supportUnder !== undefined && supportUnder === newestFirst[0]?.id;
   useKeepInView(column, `${turnsTaken}:${urgent}`);
 
@@ -116,14 +121,18 @@ export function LiveConversation({
               )}
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-base leading-snug! @max-xs:sr-only sm:text-lg">{tx(scenario.title)}</h1>
-              <p className="flex text-sm text-ink-soft">
+              <h1 className="truncate text-base leading-snug! @max-xs:sr-only sm:text-lg">{words.title}</h1>
+              <p className="flex gap-2 text-sm text-ink-soft">
                 <span className="truncate">{partnerName}</span>
                 {/* Whether this is an AI or a script is never the part that gets cut off. */}
-                <span className="shrink-0">
-                  , {view.partner === "ai" ? "AI" : "scripted"}
-                  <span className={cx(view.partner !== "ai" && "max-sm:hidden")}> partner</span>
-                </span>
+                {view.partner === "ai" ? (
+                  <span className="shrink-0 text-ink-faint">{t("AI partner")}</span>
+                ) : (
+                  <span className="shrink-0 text-ink-faint">
+                    <span className="sm:hidden">{t("Scripted")}</span>
+                    <span className="max-sm:hidden">{t("Scripted partner")}</span>
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -131,19 +140,19 @@ export function LiveConversation({
             <HeaderButton
               className="lg:hidden"
               icon={<StickyNote aria-hidden="true" className="size-4" />}
-              label="Notes"
+              label={t("Notes")}
               onClick={() => setNotesOpen(true)}
             />
             {m.paused ? null : (
               <HeaderButton
                 icon={<Pause aria-hidden="true" className="size-4" />}
-                label="Pause"
+                label={t("Pause")}
                 onClick={() => controller.dispatch({ type: "PAUSE" })}
               />
             )}
             <HeaderButton
               icon={<Square aria-hidden="true" className="size-4" />}
-              label="End"
+              label={t("End")}
               onClick={() => controller.dispatch({ type: "STOP" })}
             />
           </div>
@@ -160,7 +169,7 @@ export function LiveConversation({
 
           <div
             role="log"
-            aria-label="Conversation"
+            aria-label={t("Conversation")}
             // When the partner's voice is reading replies aloud, a screen reader
             // announcing them as well would say everything twice.
             aria-live={spoken ? "off" : "polite"}
@@ -168,7 +177,7 @@ export function LiveConversation({
           >
             {m.messages.length === 0 && !streaming ? (
               <p className="max-w-md self-center text-center font-display text-xl font-semibold leading-snug text-ink-soft">
-                {scenario.whoStarts === "user" ? scenario.userOpensWith : `${partnerName} will speak first.`}
+                {scenario.whoStarts === "user" ? words.userOpensWith : t("{name} will speak first.", { name: partnerName })}
               </p>
             ) : null}
             {m.messages.map((message) => (
@@ -210,20 +219,21 @@ export function LiveConversation({
             state={m}
             partnerName={partnerName}
             voiceCapable={voiceCapable}
-            onUseScripted={() => controller.useScriptedPartner("Carrying on with the scripted partner.")}
+            spoken={spoken}
+            onUseScripted={() => controller.useScriptedPartner(t("Carrying on with the scripted partner."))}
             isAi={view.partner === "ai"}
           />
         </div>
 
         {/* Wide screens: notes sit beside the conversation the whole time. */}
-        <aside aria-label="Your notes" className="hidden w-72 shrink-0 lg:block">
+        <aside aria-label={t("Your notes")} className="hidden w-72 shrink-0 lg:block">
           <div className="sticky top-20 mt-8 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-card bg-surface p-6">
             <Notes scenario={scenario} journeyId={journeyId} />
           </div>
         </aside>
       </div>
 
-      <Dialog open={notesOpen} onClose={() => setNotesOpen(false)} title="Your notes">
+      <Dialog open={notesOpen} onClose={() => setNotesOpen(false)} title={t("Your notes")}>
         <Notes scenario={scenario} journeyId={journeyId} />
       </Dialog>
       <ReportDialog
@@ -257,18 +267,19 @@ function Notes({ scenario, journeyId }: { scenario: Scenario; journeyId?: string
   const tx = useTx();
   const plan = useData((d) => d.journeys.find((j) => j.id === journeyId)?.plan);
   const words = useData((d) => d.profile.personalWords);
+  const { tryThis } = sceneWords(scenario, tx);
   const aim = plan?.message;
   return (
     <div className="space-y-6">
       {aim ? (
         <div>
-          <h2 className="text-base">What you want to get across</h2>
+          <h2 className="text-base">{t("What you want to get across")}</h2>
           <p className="mt-1.5 whitespace-pre-wrap break-words">{aim}</p>
         </div>
       ) : null}
       {plan?.supports.length ? (
         <div>
-          <h2 className="text-base">Leaning on</h2>
+          <h2 className="text-base">{t("Leaning on")}</h2>
           <ul className="mt-1.5 space-y-1.5 text-ink-soft">
             {plan.supports.map((id) => (
               <li key={id}>{tx(labelFor(SUPPORT_OPTIONS, id))}</li>
@@ -278,7 +289,7 @@ function Notes({ scenario, journeyId }: { scenario: Scenario; journeyId?: string
       ) : null}
       {words.length ? (
         <div>
-          <h2 className="text-base">Your words</h2>
+          <h2 className="text-base">{t("Your words")}</h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {words.map((w) => (
               <li key={w.id} className="yours max-w-full break-words rounded-lg px-3 py-1 text-[0.9375rem] font-semibold">
@@ -288,18 +299,18 @@ function Notes({ scenario, journeyId }: { scenario: Scenario; journeyId?: string
           </ul>
         </div>
       ) : null}
-      {scenario.tryThis.length ? (
+      {tryThis.length ? (
         <div>
-          <h2 className="text-base">Ideas, if you want one</h2>
+          <h2 className="text-base">{t("Ideas, if you want one")}</h2>
           <ul className="mt-1.5 space-y-2 text-ink-soft">
-            {scenario.tryThis.map((idea) => (
-              <li key={idea}>{tx(idea)}</li>
+            {tryThis.map((idea) => (
+              <li key={idea}>{idea}</li>
             ))}
           </ul>
         </div>
       ) : null}
-      {!aim && !words.length && !scenario.tryThis.length ? (
-        <p className="text-ink-soft">Words you save in Practice, and the plan from a journey, will be here beside you.</p>
+      {!aim && !words.length && !tryThis.length ? (
+        <p className="text-ink-soft">{t("Words you save in Practice, and the plan from a journey, will be here beside you.")}</p>
       ) : null}
     </div>
   );
@@ -326,7 +337,6 @@ function Line({
 }) {
   const editId = useId();
   if (message.role === "partner") {
-    const text = message.aside ? message.text.replace(ASIDE_PREFIX, "").trim() : message.text;
     return (
       <div
         className={cx(
@@ -335,29 +345,36 @@ function Line({
           message.aside && "rounded-field bg-sunk px-5 py-4",
         )}
       >
-        <p className="text-sm text-ink-soft">{message.aside ? "Stepping out of the scene" : partnerName}</p>
+        <p className="text-sm text-ink-soft">{message.aside ? t("Stepping out of the scene") : partnerName}</p>
         <p className="col-span-2 whitespace-pre-wrap break-words font-display text-[1.375rem] leading-relaxed sm:text-2xl sm:leading-relaxed short:text-[1.375rem] short:leading-normal">
-          {message.aside ? text.charAt(0).toUpperCase() + text.slice(1) : text}
+          {message.aside ? withoutAside(message.text) : message.text}
         </p>
         <button
           type="button"
           onClick={onFlag}
+          aria-label={t("Report this reply")}
           className="-mr-2 col-start-2 row-start-1 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm text-ink-faint transition-colors hover:bg-sunk hover:text-ink"
         >
           <Flag aria-hidden="true" className="size-3.5" />
-          Report
-          <span className="sr-only"> this reply</span>
+          {t("Report")}
         </button>
       </div>
     );
   }
+  if (!message.text)
+    return (
+      <p className="yours rise ml-auto flex w-fit items-center gap-2.5 rounded-[1.25rem] px-5 py-3.5 font-display text-xl">
+        <Mark className="w-7 shrink-0" />
+        {t("You said it out loud")}
+      </p>
+    );
   return (
     <div className="yours rise ml-auto w-fit max-w-[min(32rem,88%)] rounded-[1.25rem] px-5 py-3.5">
-      <p className="text-sm text-ink-soft">You{message.edited ? ", corrected" : ""}</p>
+      <p className="text-sm text-ink-soft">{message.edited ? t("You, corrected") : t("You")}</p>
       {editing !== null ? (
         <div>
           <label htmlFor={editId} className="sr-only">
-            Correct what you said
+            {t("Correct what you said")}
           </label>
           <textarea
             id={editId}
@@ -369,10 +386,10 @@ function Line({
           />
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" onClick={onEditSave} disabled={!editing.trim()}>
-              Save and ask again
+              {t("Save and ask again")}
             </Button>
             <Button size="sm" variant="secondary" onClick={onEditCancel}>
-              Cancel
+              {t("Cancel")}
             </Button>
           </div>
         </div>
@@ -386,7 +403,7 @@ function Line({
               className="-mb-1 -ml-2 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-left text-sm font-semibold text-sea hover:bg-surface"
             >
               <Pencil aria-hidden="true" className="size-3.5 shrink-0" />
-              That’s not what I said
+              {t("That’s not what I said")}
             </button>
           ) : null}
         </>
@@ -465,6 +482,7 @@ function TurnPanel({
   state: m,
   partnerName,
   voiceCapable,
+  spoken,
   onUseScripted,
   isAi,
 }: {
@@ -472,6 +490,7 @@ function TurnPanel({
   state: MachineState;
   partnerName: string;
   voiceCapable: boolean;
+  spoken: boolean;
   onUseScripted: () => void;
   isAi: boolean;
 }) {
@@ -481,7 +500,9 @@ function TurnPanel({
   const hintId = useId();
   const showWords = useData((d) => d.settings.voice.liveTranscript);
   const updateVoice = useApp((s) => s.updateVoice);
-  const { autoEnd } = controller.config;
+  const { autoEnd, mode } = controller.config;
+  // Only while no microphone is on, or it would hear the partner and take it for them.
+  const canHearAgain = spoken && m.messages.some((x) => x.role === "partner");
 
   // When the main action changes, keep the keyboard on it: Space or Enter is
   // then always "the next thing", including "I'm finished".
@@ -498,7 +519,7 @@ function TurnPanel({
   const panel = (children: ReactNode) => (
     <section
       data-turn-panel
-      aria-label="Your turn"
+      aria-label={t("Your turn")}
       className="pinned @container safe-bottom sticky bottom-0 gutter-out gutter border-t border-line bg-ground pt-4 short:pt-2 cramped:relative lg:mx-0 lg:px-0"
     >
       {children}
@@ -529,42 +550,45 @@ function TurnPanel({
 
   if (m.paused) {
     return moment(
-      status("Paused. The microphone is off.", "Everything you’ve said so far is still here."),
+      status(
+        voiceCapable ? t("Paused. The microphone is off.") : t("Paused."),
+        t("Everything you’ve said so far is still here."),
+      ),
       <Dot
         ref={primaryRef}
         icon={<Play aria-hidden="true" className="size-9" />}
         onClick={() => controller.dispatch({ type: "RESUME" })}
       >
-        Resume
+        {t("Resume")}
       </Dot>,
     );
   }
 
   if (m.phase === "ai_responding") {
     return moment(
-      status(m.reply?.complete ? `${partnerName} is speaking.` : `${partnerName} is replying…`),
+      status(m.reply?.complete ? t("{name} is speaking.", { name: partnerName }) : t("{name} is replying…", { name: partnerName })),
       <Dot
         ref={primaryRef}
         solid={false}
         icon={<SkipForward aria-hidden="true" className="size-9" />}
         onClick={() => controller.dispatch({ type: "OPEN_TURN" })}
       >
-        Skip to my turn
+        {t("Skip to my turn")}
       </Dot>,
     );
   }
 
   if (m.phase === "user_turn_ready") {
-    if (m.ready?.awaitingTranscript) return panel(<div className="py-6">{status("Gathering your words…")}</div>);
+    if (m.ready?.awaitingTranscript) return panel(<div className="py-6">{status(t("Gathering your words…"))}</div>);
     return panel(
       <>
         <p role="status" className="font-semibold">
           {m.ready?.empty
-            ? "No words were picked up that time. That’s the software’s miss, not yours."
-            : "Here’s what was heard. Change anything that’s wrong."}
+            ? t("No words were picked up that time. That’s the software’s miss, not yours.")
+            : t("Here’s what was heard. Change anything that’s wrong.")}
         </p>
         <label htmlFor={draftId} className="text-[0.9375rem] text-ink-soft short:sr-only">
-          {m.ready?.empty ? "Type what you said, or have another go." : "Your words"}
+          {m.ready?.empty ? t("Type what you said, or have another go.") : t("Your words")}
         </label>
         <div className="mt-2 flex items-stretch gap-3 @max-xs:flex-col">
           <textarea
@@ -586,7 +610,7 @@ function TurnPanel({
               else textRef.current?.focus();
             }}
           >
-            Send
+            {t("Send")}
           </Dot>
         </div>
         <Button
@@ -596,7 +620,7 @@ function TurnPanel({
           icon={<Mic aria-hidden="true" className="size-4" />}
           onClick={() => controller.dispatch({ type: "KEEP_TALKING" })}
         >
-          {m.ready?.empty ? "Try again" : "I wasn’t finished"}
+          {m.ready?.empty ? t("Try again") : t("I wasn’t finished")}
         </Button>
       </>,
     );
@@ -616,10 +640,10 @@ function TurnPanel({
         <>
           {micError}
           <label htmlFor={draftId} className="block font-semibold">
-            Your turn. Type what you’d like to say.
+            {t("Your turn. Type what you’d like to say.")}
           </label>
           <p id={hintId} className="text-[0.9375rem] text-ink-soft @max-xs:sr-only short:sr-only">
-            {partnerName} waits until you press “I’m finished”.
+            {t("{name} waits until you press “I’m finished”.", { name: partnerName })}
           </p>
           <div className="mt-2.5 flex items-stretch gap-3 @max-xs:flex-col sm:gap-5 short:mt-3">
             <textarea
@@ -649,25 +673,77 @@ function TurnPanel({
                 else textRef.current?.focus();
               }}
             >
-              I’m finished
+              {t("I’m finished")}
             </Dot>
           </div>
           <div className="mt-1 min-h-6 short:absolute short:right-(--gutter-right) short:top-0 lg:short:right-0">
-            {voiceCapable ? (
+            {mode !== "text" ? (
               <Button
                 variant="quiet"
                 size="sm"
                 className="-ml-3"
-                icon={<Mic aria-hidden="true" className="size-4" />}
-                onClick={() => controller.dispatch({ type: "SWITCH_INPUT", via: "voice" })}
+                icon={<Speech aria-hidden="true" className="size-4" />}
+                onClick={() => controller.dispatch({ type: "SWITCH_INPUT", via: mode })}
               >
-                Use my voice
+                {mode === "voice" ? t("Use my voice") : t("Say it aloud")}
               </Button>
-            ) : (
-              <p className="pt-1 text-sm text-ink-faint max-sm:hidden">Ctrl or ⌘ and Enter also finishes your turn.</p>
-            )}
+            ) : null}
+            {canHearAgain ? (
+              <Button
+                variant="quiet"
+                size="sm"
+                className={mode === "text" ? "-ml-3" : undefined}
+                icon={<Volume2 aria-hidden="true" className="size-4" />}
+                onClick={() => controller.hearAgain()}
+              >
+                {t("Hear it again")}
+              </Button>
+            ) : mode === "text" ? (
+              <p className="pt-1 text-sm text-ink-faint max-sm:hidden">{t("Ctrl or ⌘ and Enter also finishes your turn.")}</p>
+            ) : null}
           </div>
         </>,
+      );
+    }
+
+    if (m.inputVia === "aloud") {
+      return panel(
+        <div
+          className={cx(
+            "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 @max-xs:gap-x-1",
+            "[grid-template-areas:'status_status_status'_'type_dot_again']",
+            "short:grid-cols-[minmax(0,1fr)_auto_auto_auto] short:gap-x-4 short:[grid-template-areas:'status_type_again_dot']",
+          )}
+        >
+          <div className="[grid-area:status]">
+            {status(t("Your turn. Say it out loud."), t("Nothing is listening. Take as long as you like, then press “I’m finished”."))}
+          </div>
+          <div className="mt-5 flex justify-center [grid-area:type] @max-xs:mt-3 short:mt-0">
+            <SideButton
+              icon={<Keyboard aria-hidden="true" className="size-6" />}
+              onClick={() => controller.dispatch({ type: "SWITCH_INPUT", via: "text" })}
+            >
+              {t("Type instead")}
+            </SideButton>
+          </div>
+          <Dot
+            ref={primaryRef}
+            held
+            className="mt-5 [grid-area:dot] @max-xs:mt-3 short:mt-0 short:justify-self-end"
+            icon={<Check aria-hidden="true" className="size-10" strokeWidth={2.5} />}
+            aria-describedby={hintId}
+            onClick={() => controller.dispatch({ type: "FINISH_TURN" })}
+          >
+            {t("I’m finished")}
+          </Dot>
+          <div className="mt-5 flex justify-center [grid-area:again] @max-xs:mt-3 short:mt-0">
+            {canHearAgain ? (
+              <SideButton icon={<Volume2 aria-hidden="true" className="size-6" />} onClick={() => controller.hearAgain()}>
+                {t("Hear it again")}
+              </SideButton>
+            ) : null}
+          </div>
+        </div>,
       );
     }
 
@@ -685,19 +761,20 @@ function TurnPanel({
         >
           <div className="[grid-area:status]">
             {autoEnd.enabled
-              ? status("Your turn. Listening.", turnRule(partnerName, autoEnd.seconds))
+              ? status(t("Your turn. Listening."), turnRule(partnerName, autoEnd.seconds))
               : status(
                   <>
-                    Your turn. Listening<span className="@max-xs:hidden short:@max-2xl:hidden"> for as long as you need</span>.
+                    <span className="@max-xs:hidden short:@max-2xl:hidden">{t("Your turn. Listening for as long as you need.")}</span>
+                    <span className="hidden @max-xs:inline short:@max-2xl:inline">{t("Your turn. Listening.")}</span>
                   </>,
-                  "Silence never ends your turn. Only “I’m finished” does.",
+                  t("Silence never ends your turn. Only “I’m finished” does."),
                 )}
           </div>
           <div className="mt-3 rounded-field bg-surface font-display text-xl leading-relaxed [grid-area:words] short:mt-1 short:text-lg short:leading-relaxed">
             {/* Reversed, so a long turn keeps its newest words in view, and the oldest fade out at the top. */}
             <div className="flex max-h-40 min-h-[4.25rem] flex-col-reverse overflow-y-auto px-5 py-4 [mask-image:linear-gradient(transparent,#000_1rem)] @max-xs:max-h-22 @max-xs:py-3 short:max-h-20 short:min-h-0 short:py-2.5 short:@max-2xl:max-h-18">
               {!showWords ? (
-                <p className="text-ink-faint">Your words are being heard, and stay hidden while you speak.</p>
+                <p className="text-ink-faint">{t("Your words are being heard, and stay hidden while you speak.")}</p>
               ) : heard ? (
                 <p className="break-words">
                   {m.draft}
@@ -705,7 +782,7 @@ function TurnPanel({
                   <span className="text-ink-faint">{m.interim}</span>
                 </p>
               ) : (
-                <p className="text-ink-faint">Your words will appear here.</p>
+                <p className="text-ink-faint">{t("Your words will appear here.")}</p>
               )}
             </div>
           </div>
@@ -714,7 +791,7 @@ function TurnPanel({
               icon={<Keyboard aria-hidden="true" className="size-6" />}
               onClick={() => controller.dispatch({ type: "SWITCH_INPUT", via: "text" })}
             >
-              Type instead
+              {t("Type instead")}
             </SideButton>
           </div>
           <Dot
@@ -725,14 +802,14 @@ function TurnPanel({
             aria-describedby={hintId}
             onClick={() => controller.dispatch({ type: "FINISH_TURN" })}
           >
-            I’m finished
+            {t("I’m finished")}
           </Dot>
           <div className="mt-5 flex justify-center [grid-area:hide] @max-xs:mt-3 short:mt-0">
             <SideButton
               icon={showWords ? <EyeOff aria-hidden="true" className="size-6" /> : <Eye aria-hidden="true" className="size-6" />}
               onClick={() => updateVoice({ liveTranscript: !showWords })}
             >
-              {showWords ? "Hide my words" : "Show my words"}
+              {showWords ? t("Hide my words") : t("Show my words")}
             </SideButton>
           </div>
         </div>
@@ -743,8 +820,10 @@ function TurnPanel({
   // Idle: between turns, or after something went wrong.
   if (m.error?.kind === "partner") {
     return panel(
-      <Callout tone="warn" role="alert" className="mb-3" title="The partner couldn’t reply">
-        <p>{m.error.message} Your words are safe.</p>
+      <Callout tone="warn" role="alert" className="mb-3" title={t("The partner couldn’t reply")}>
+        <p>
+          {m.error.message} {t("Your words are safe.")}
+        </p>
         <div className="flex flex-wrap gap-2 pt-1">
           {m.error.canRetry ? (
             <Button
@@ -753,12 +832,12 @@ function TurnPanel({
               icon={<RotateCcw aria-hidden="true" className="size-4" />}
               onClick={() => controller.dispatch({ type: "RETRY_REPLY" })}
             >
-              Try again
+              {t("Try again")}
             </Button>
           ) : null}
           {isAi ? (
             <Button size="sm" variant="secondary" onClick={onUseScripted}>
-              Carry on with the scripted partner
+              {t("Carry on with the scripted partner")}
             </Button>
           ) : null}
         </div>
@@ -767,15 +846,15 @@ function TurnPanel({
   }
   return moment(
     status(
-      m.sceneClosed ? "That’s the end of this scene." : "Ready when you are.",
-      m.sceneClosed ? "End whenever you like, or keep going." : undefined,
+      m.sceneClosed ? t("That’s the end of this scene.") : t("Ready when you are."),
+      m.sceneClosed ? t("End whenever you like, or keep going.") : undefined,
     ),
     <Dot
       ref={primaryRef}
       icon={voiceCapable ? <Mic aria-hidden="true" className="size-9" /> : <Pencil aria-hidden="true" className="size-8" />}
       onClick={() => controller.dispatch({ type: "OPEN_TURN" })}
     >
-      Start my turn
+      {t("Start my turn")}
     </Dot>,
   );
 }

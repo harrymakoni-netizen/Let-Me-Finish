@@ -241,11 +241,3 @@ export class BrowserRecognizer implements TurnRecognizer {
 export function isAndroid(): boolean {
   return typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
 }
-
-/** The language tag to recognise in, from the browser's own setting. */
-export function recognitionLanguage(): string {
-  if (typeof navigator === "undefined") return "en-GB";
-  const tag = navigator.language || "en-GB";
-  // English only at launch; other languages wait for proper local review.
-  return tag.toLowerCase().startsWith("en") ? tag : "en-GB";
-}

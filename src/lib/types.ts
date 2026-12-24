@@ -7,6 +7,9 @@
  * the Supabase schema when an account is used.
  */
 
+import type { Lang } from "./i18n";
+import type { Accent } from "./speech/accents";
+
 export type ID = string;
 /** ISO 8601 timestamp. */
 export type ISO = string;
@@ -15,6 +18,17 @@ export type Day = string;
 
 /** Which word the person uses for their own speech. */
 export type Term = "stammer" | "stutter";
+
+/** Who is using the app. It decides the scenes, the wording and what is switched on. */
+export type AgeGroup = "child" | "teen" | "adult";
+
+/**
+ * How someone takes part in a conversation.
+ *  - voice: they speak, and the browser turns it into text;
+ *  - aloud: they speak, and nothing is listening. They say when they have finished;
+ *  - text: they type.
+ */
+export type TakePart = "voice" | "aloud" | "text";
 
 export type Rating = 1 | 2 | 3 | 4 | 5;
 
@@ -50,7 +64,23 @@ export interface ConsentRecord {
 
 // --- Profile and settings ----------------------------------------------------
 
-export type RegionId = "uk" | "ie" | "us" | "ca" | "au" | "nz" | "za" | "in" | "other";
+export type RegionId =
+  | "uk"
+  | "ie"
+  | "us"
+  | "ca"
+  | "au"
+  | "nz"
+  | "za"
+  | "in"
+  | "es"
+  | "fr"
+  | "de"
+  | "it"
+  | "pt"
+  | "br"
+  | "mx"
+  | "other";
 
 export interface PersonalWord {
   id: ID;
@@ -69,13 +99,14 @@ export interface Goal {
 }
 
 export interface Profile {
+  ageGroup: AgeGroup;
   preferredName?: string;
   term: Term;
   /** Ids from the goal options the person picked while setting up. */
   goalIds: string[];
   situationIds: string[];
   experienceIds: string[];
-  mode: "voice" | "text";
+  mode: TakePart;
   sessionLength: "short" | "standard";
   region: RegionId;
   personalWords: PersonalWord[];
@@ -89,6 +120,11 @@ export interface VoiceSettings {
   /** "browser" uses the browser's speech service; "ondevice" never sends audio anywhere. */
   recognizer: "browser" | "ondevice";
   speakReplies: boolean;
+  /** Use our own recorded-sounding voices where a line has one. Off means the device's voice for everything. */
+  natural: boolean;
+  /** Which accent the natural voices have, in languages that offer two. Null picks one from the browser. */
+  accent: Accent | null;
+  /** The device voice they chose, for lines the natural voices don't cover. */
   voiceURI: string | null;
   /** Speaking rate of the partner's voice, 0.6 – 1.3. */
   rate: number;
@@ -116,6 +152,8 @@ export interface RetentionSettings {
 }
 
 export interface Settings {
+  /** Null follows the browser. */
+  language: Lang | null;
   theme: "system" | "light" | "dark";
   fontScale: 1 | 1.125 | 1.25 | 1.5;
   motion: "system" | "reduce";
@@ -138,8 +176,10 @@ export interface ChatMessage {
   aside?: boolean;
   /** The person corrected the transcript by hand. */
   edited?: boolean;
-  /** How this turn was entered. */
-  via?: "voice" | "text";
+  /** How this turn was entered. Something said aloud with nothing listening has no text. */
+  via?: TakePart;
+  /** This reply points to real help, so the numbers belong right under it. */
+  support?: boolean;
   /** Which line of the script this was, when the scripted partner is speaking. */
   beat?: number;
 }
@@ -170,7 +210,7 @@ export interface ConversationSnapshot {
   fromDaily?: boolean;
   startedAt: ISO;
   updatedAt: ISO;
-  mode: "voice" | "text";
+  mode: TakePart;
   partner: "ai" | "scripted";
   messages: ChatMessage[];
   draft: string;
@@ -182,7 +222,7 @@ export interface RoleplaySession {
   title: string;
   custom?: CustomScenario;
   journeyId?: ID;
-  mode: "voice" | "text";
+  mode: TakePart;
   partner: "ai" | "scripted";
   startedAt: ISO;
   endedAt: ISO;
@@ -316,8 +356,10 @@ export interface AuditEvent {
 export interface AppData {
   schema: 1;
   createdAt: ISO;
-  /** Set when the person confirmed they are 18 or over. */
+  /** Set when they said which age group this is for. */
   ageConfirmedAt?: ISO;
+  /** Set when a grown-up said they were setting this up for a child. */
+  grownUpAt?: ISO;
   onboardedAt?: ISO;
   account: { mode: "guest" | "account"; userId?: string; email?: string };
   profile: Profile;

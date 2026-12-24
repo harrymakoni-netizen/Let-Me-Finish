@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useApp } from "@/lib/hooks";
+import { msg, t } from "@/lib/i18n";
 import type { FeedbackReport } from "@/lib/types";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
@@ -9,11 +10,11 @@ import { ChoiceCards, TextArea } from "./ui/form";
 import { Callout } from "./ui/layout";
 
 const KINDS: { id: FeedbackReport["kind"]; label: string; detail: string }[] = [
-  { id: "partner_reply", label: "Something the partner said", detail: "Unkind, wrong, hurried you, or commented on your speech." },
-  { id: "content", label: "A lesson or piece of information", detail: "Inaccurate, unclear, or not right for you." },
-  { id: "safety", label: "A safety concern", detail: "Something that could harm you or someone else." },
-  { id: "bug", label: "Something isn’t working", detail: "A fault in the app itself." },
-  { id: "other", label: "Something else", detail: "" },
+  { id: "partner_reply", label: msg("Something the partner said"), detail: msg("Unkind, wrong, hurried you, or commented on your speech.") },
+  { id: "content", label: msg("A lesson or piece of information"), detail: msg("Inaccurate, unclear, or not right for you.") },
+  { id: "safety", label: msg("A safety concern"), detail: msg("Something that could harm you or someone else.") },
+  { id: "bug", label: msg("Something isn’t working"), detail: msg("A fault in the app itself.") },
+  { id: "other", label: msg("Something else"), detail: "" },
 ];
 
 /**
@@ -78,17 +79,17 @@ export function ReportDialog({
     <Dialog
       open={open}
       onClose={close}
-      title="Report a problem"
+      title={t("Report a problem")}
       footer={
         done ? (
-          <Button onClick={close}>Close</Button>
+          <Button onClick={close}>{t("Close")}</Button>
         ) : (
           <>
             <Button variant="secondary" onClick={close}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button onClick={submit} disabled={!detail.trim() || status === "sending"}>
-              {status === "sending" ? "Sending…" : "Send report"}
+              {status === "sending" ? t("Sending…") : t("Send report")}
             </Button>
           </>
         )
@@ -96,25 +97,25 @@ export function ReportDialog({
     >
       {done ? (
         <div role="status" className="space-y-3">
-          <p className="font-display text-xl font-semibold">Thank you. That helps make this safer.</p>
+          <p className="font-display text-xl font-semibold">{t("Thank you. That helps make this safer.")}</p>
           <p className="text-ink-soft">
             {status === "sent"
-              ? "Your report has been sent to the team."
-              : "Your report is saved on this device. It couldn’t be delivered just now: this copy of the app may not have a reporting inbox set up yet, or you may be offline."}
+              ? t("Your report has been sent to the team.")
+              : t("Your report is saved on this device. It couldn’t be delivered just now: this copy of the app may not have a reporting inbox set up yet, or you may be offline.")}
           </p>
         </div>
       ) : (
         <div className="space-y-5">
           <ChoiceCards
-            legend="What is it about?"
+            legend={t("What is it about?")}
             legendClassName="font-semibold"
-            options={KINDS.map((k) => ({ id: k.id, label: k.label, detail: k.detail || undefined }))}
+            options={KINDS.map((k) => ({ id: k.id, label: t(k.label), detail: k.detail ? t(k.detail) : undefined }))}
             value={kind}
             onChange={setKind}
           />
           <TextArea
-            label="What happened?"
-            hint="A sentence or two is plenty."
+            label={t("What happened?")}
+            hint={t("A sentence or two is plenty.")}
             value={detail}
             onChange={(e) => setDetail(e.target.value)}
             maxLength={2000}
@@ -129,15 +130,14 @@ export function ReportDialog({
                   checked={includeContext}
                   onChange={(e) => setIncludeContext(e.target.checked)}
                 />
-                Include the text I’m reporting
+                {t("Include the text I’m reporting")}
               </label>
               <p className="mt-1 text-[0.9375rem] text-ink-soft">“{context}”</p>
             </div>
           ) : null}
           <Callout tone="note">
             <p>
-              Only what you write here is sent. This isn’t a monitored emergency service. If you need help now, the
-              Support page lists people you can call.
+              {t("Only what you write here is sent. This isn’t a monitored emergency service. If you need help now, the Support page lists people you can call.")}
             </p>
           </Callout>
         </div>

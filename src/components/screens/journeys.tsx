@@ -4,12 +4,14 @@ import { Check, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { RATING_ITEMS, RATING_ORDER, SUPPORT_OPTIONS, labelFor } from "@/lib/content/options";
-import { SCENARIOS, getScenario } from "@/lib/content/scenarios";
+import { SCENARIOS, getScenario, suits } from "@/lib/content/scenarios";
 import { useApp, useData, useTx } from "@/lib/hooks";
+import { count, msg, t } from "@/lib/i18n";
 import { suggestNextSteps } from "@/lib/journey";
 import type { Journey, SelfRatings } from "@/lib/types";
 import { formatDay } from "@/lib/util";
 import Link from "next/link";
+import { rich } from "../language";
 import { Ratings } from "../ratings";
 import { Button, ButtonLink, TextButton } from "../ui/button";
 import { Dialog } from "../ui/dialog";
@@ -17,7 +19,7 @@ import { ChoiceCards, ChoiceChips, Select, TextArea, TextInput } from "../ui/for
 import { Callout, Card, NotHere, PageHeader, SectionTitle, Track } from "../ui/layout";
 
 const STAGES = ["prepare", "rehearse", "attempt", "reflect", "done"] as const;
-const STOPS = ["Prepare", "Rehearse", "Do it", "Look back"] as const;
+const STOPS = [msg("Prepare"), msg("Rehearse"), msg("Do it"), msg("Look back")];
 
 export function JourneyList() {
   const params = useSearchParams();
@@ -30,12 +32,12 @@ export function JourneyList() {
   return (
     <div>
       <PageHeader
-        title="Journeys"
-        lead="Take one real conversation that matters to you from first thought to done. Success is taking part, not sounding a certain way."
+        title={t("Journeys")}
+        lead={t("Take one real conversation that matters to you from first thought to done. Success is taking part, not sounding a certain way.")}
         actions={
           showForm ? null : (
             <Button icon={<Plus aria-hidden="true" className="size-5" />} onClick={() => setCreating(true)}>
-              New journey
+              {t("New journey")}
             </Button>
           )
         }
@@ -52,7 +54,7 @@ export function JourneyList() {
       ) : null}
       {done.length ? (
         <section className="mt-12" aria-labelledby="done">
-          <SectionTitle id="done">Behind you</SectionTitle>
+          <SectionTitle id="done">{t("Behind you")}</SectionTitle>
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {done.map((j) => (
               <li key={j.id}>
@@ -61,7 +63,7 @@ export function JourneyList() {
                   <span className="min-w-0">
                     <span className="block break-words font-display text-lg font-semibold leading-snug">{j.title}</span>
                     <span className="mt-1 block text-[0.9375rem] text-ink-soft">
-                      {j.attempt?.outcome === "partly" ? "You did part of it" : "You did it"}, {formatDay(j.attempt?.at ?? j.updatedAt)}
+                      {j.attempt?.outcome === "partly" ? t("You did part of it") : t("You did it")}, {formatDay(j.attempt?.at ?? j.updatedAt)}
                     </span>
                   </span>
                 </Link>
@@ -84,7 +86,7 @@ function JourneyRow({ j }: { j: Journey }) {
         <span className="block break-words font-display text-2xl font-semibold leading-snug">{j.title}</span>
         {j.targetDate ? <span className="mt-1 block text-ink-soft">{formatDay(j.targetDate)}</span> : null}
       </span>
-      <Track stages={STOPS} current={STAGES.indexOf(j.stage)} />
+      <Track stages={STOPS.map((s) => t(s))} current={STAGES.indexOf(j.stage)} />
     </Link>
   );
 }
@@ -94,13 +96,14 @@ function NewJourney({ onCancel }: { onCancel?: () => void }) {
   const tx = useTx();
   const createJourney = useApp((s) => s.createJourney);
   const scenes = useData((d) => d.scenes);
+  const age = useData((d) => d.profile.ageGroup);
   const [title, setTitle] = useState("");
   const [scene, setScene] = useState("");
   const [date, setDate] = useState("");
 
   return (
     <Card className="mb-6 sm:p-9">
-      <h2 className="text-2xl">Which conversation?</h2>
+      <h2 className="text-2xl">{t("Which conversation?")}</h2>
       <form
         className="mt-5 space-y-6"
         onSubmit={(e) => {
@@ -119,17 +122,17 @@ function NewJourney({ onCancel }: { onCancel?: () => void }) {
         }}
       >
         <TextInput
-          label="In your own words"
-          hint="For example: ask a question in Thursday’s seminar"
+          label={t("In your own words")}
+          hint={t("For example: ask a question in Thursday’s seminar")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={140}
         />
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Select label="A scene to rehearse it with" value={scene} onChange={(e) => setScene(e.target.value)}>
-            <option value="">Make one from my words</option>
+          <Select label={t("A scene to rehearse it with")} value={scene} onChange={(e) => setScene(e.target.value)}>
+            <option value="">{t("Make one from my words")}</option>
             {scenes.length ? (
-              <optgroup label="Your own scenes">
+              <optgroup label={t("Your own scenes")}>
                 {scenes.map((s) => (
                   <option key={s.id} value={`own:${s.id}`}>
                     {s.title}
@@ -137,23 +140,23 @@ function NewJourney({ onCancel }: { onCancel?: () => void }) {
                 ))}
               </optgroup>
             ) : null}
-            <optgroup label="Ready-made scenes">
-              {SCENARIOS.map((s) => (
+            <optgroup label={t("Ready-made scenes")}>
+              {SCENARIOS.filter((s) => suits(s, age)).map((s) => (
                 <option key={s.id} value={s.id}>
                   {tx(s.title)}
                 </option>
               ))}
             </optgroup>
           </Select>
-          <TextInput label="When is it?" optional type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <TextInput label={t("When is it?")} optional type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" size="lg" disabled={!title.trim()}>
-            Start preparing
+            {t("Start preparing")}
           </Button>
           {onCancel ? (
             <Button size="lg" variant="quiet" onClick={onCancel}>
-              Not now
+              {t("Not now")}
             </Button>
           ) : null}
         </div>
@@ -167,8 +170,8 @@ export function JourneyView() {
   const j = useData((d) => d.journeys.find((x) => x.id === id));
   if (!j)
     return (
-      <NotHere title="That journey isn’t here" action={<ButtonLink href="/journeys">See your journeys</ButtonLink>}>
-        It may have been deleted, or saved on another device.
+      <NotHere title={t("That journey isn’t here")} action={<ButtonLink href="/journeys">{t("See your journeys")}</ButtonLink>}>
+        {t("It may have been deleted, or saved on another device.")}
       </NotHere>
     );
   return <JourneyFlow key={j.id} j={j} />;
@@ -188,10 +191,10 @@ function JourneyFlow({ j }: { j: Journey }) {
     <div className="max-w-3xl">
       <PageHeader
         title={j.title}
-        back={{ href: "/journeys", label: "Journeys" }}
-        lead={[j.targetDate ? formatDay(j.targetDate) : null, scene ? `Rehearsing with “${scene}”` : null].filter(Boolean).join(". ") || undefined}
+        back={{ href: "/journeys", label: t("Journeys") }}
+        lead={[j.targetDate ? formatDay(j.targetDate) : null, scene ? t("Rehearsing with “{scene}”", { scene }) : null].filter(Boolean).join(". ") || undefined}
       >
-        <Track stages={STOPS} current={STAGES.indexOf(j.stage)} className="mt-10 max-w-xl" />
+        <Track stages={STOPS.map((s) => t(s))} current={STAGES.indexOf(j.stage)} className="mt-10 max-w-xl" />
       </PageHeader>
 
       {j.stage === "prepare" ? <Prepare j={j} /> : null}
@@ -202,20 +205,20 @@ function JourneyFlow({ j }: { j: Journey }) {
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 px-1">
         {previous && j.stage !== "done" ? (
-          <TextButton onClick={() => setStage(j.id, previous)}>Go back a step</TextButton>
+          <TextButton onClick={() => setStage(j.id, previous)}>{t("Go back a step")}</TextButton>
         ) : null}
         <TextButton className="text-ink-soft" onClick={() => setConfirm(true)}>
-          Delete this journey
+          {t("Delete this journey")}
         </TextButton>
       </div>
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title="Delete this journey?"
+        title={t("Delete this journey?")}
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirm(false)}>
-              Keep it
+              {t("Keep it")}
             </Button>
             <Button
               variant="danger"
@@ -224,12 +227,12 @@ function JourneyFlow({ j }: { j: Journey }) {
                 router.push("/journeys");
               }}
             >
-              Delete it
+              {t("Delete it")}
             </Button>
           </>
         }
       >
-        <p>Your plan and anything you wrote looking back will be removed from this device. It can’t be undone.</p>
+        <p>{t("Your plan and anything you wrote looking back will be removed from this device. It can’t be undone.")}</p>
       </Dialog>
     </div>
   );
@@ -248,26 +251,26 @@ function Prepare({ j }: { j: Journey }) {
   };
   return (
     <Card className="space-y-7 sm:p-9">
-      <TextArea label="What do you want to get across?" value={plan.message} onChange={(e) => change({ message: e.target.value })} maxLength={400} />
-      <TextArea label="Why does it matter to you?" optional value={plan.why} onChange={(e) => change({ why: e.target.value })} maxLength={400} />
+      <TextArea label={t("What do you want to get across?")} value={plan.message} onChange={(e) => change({ message: e.target.value })} maxLength={400} />
+      <TextArea label={t("Why does it matter to you?")} optional value={plan.why} onChange={(e) => change({ why: e.target.value })} maxLength={400} />
       <TextArea
-        label="What do you expect will happen?"
-        hint="You’ll see this again afterwards, next to what really happened."
+        label={t("What do you expect will happen?")}
+        hint={t("You’ll see this again afterwards, next to what really happened.")}
         optional
         value={plan.prediction}
         onChange={(e) => change({ prediction: e.target.value })}
         maxLength={400}
       />
       <ChoiceChips
-        legend="Anything you’d like to lean on?"
-        hint="Pick any, or none."
+        legend={t("Anything you’d like to lean on?")}
+        hint={t("Pick any, or none.")}
         options={SUPPORT_OPTIONS.map((o) => ({ ...o, label: tx(o.label) }))}
         value={plan.supports}
         onChange={(supports) => change({ supports })}
         columns
       />
       <Button size="lg" onClick={() => setStage(j.id, "rehearse")}>
-        Continue to rehearsing
+        {t("Continue to rehearsing")}
       </Button>
     </Card>
   );
@@ -278,17 +281,17 @@ function Rehearse({ j }: { j: Journey }) {
   const n = j.rehearsalIds.length;
   return (
     <Card className="sm:p-9">
-      <h2 className="text-2xl">{n === 0 ? "Try it with someone who waits" : n === 1 ? "One rehearsal so far" : `${n} rehearsals so far`}</h2>
+      <h2 className="text-2xl">{n === 0 ? t("Try it with someone who waits") : n === 1 ? t("One rehearsal so far") : count(n, "{n} rehearsal so far", "{n} rehearsals so far")}</h2>
       <p className="mt-2 max-w-prose text-ink-soft">
-        Rehearse as many times as is useful, or go straight to doing it. Your plan will be beside you in the conversation.
+        {t("Rehearse as many times as is useful, or go straight to doing it. Your plan will be beside you in the conversation.")}
       </p>
       <PlanSummary j={j} />
       <div className="mt-7 flex flex-wrap gap-2">
         <ButtonLink href={`/talk/session?journey=${j.id}`} size="lg">
-          {n ? "Rehearse again" : "Rehearse now"}
+          {n ? t("Rehearse again") : t("Rehearse now")}
         </ButtonLink>
         <Button size="lg" variant="secondary" onClick={() => setStage(j.id, "attempt")}>
-          I’m ready to do it
+          {t("I’m ready to do it")}
         </Button>
       </div>
     </Card>
@@ -299,31 +302,33 @@ function Attempt({ j }: { j: Journey }) {
   const record = useApp((s) => s.recordAttempt);
   return (
     <Card className="sm:p-9">
-      <h2 className="text-2xl">In your own time</h2>
-      <p className="mt-2 max-w-prose text-ink-soft">Have the conversation when you’re ready, then come back and say how it went.</p>
+      <h2 className="text-2xl">{t("In your own time")}</h2>
+      <p className="mt-2 max-w-prose text-ink-soft">{t("Have the conversation when you’re ready, then come back and say how it went.")}</p>
       <PlanSummary j={j} />
       {j.attempt?.outcome === "not_yet" ? (
         <Callout tone="info" role="status" className="mt-6">
-          <p>Not yet is fine. This will be here whenever you want it.</p>
+          <p>{t("Not yet is fine. This will be here whenever you want it.")}</p>
         </Callout>
       ) : null}
       <div className="mt-7 flex flex-wrap gap-2">
         <Button size="lg" onClick={() => record(j.id, "did")}>
-          I did it
+          {t("I did it")}
         </Button>
         <Button size="lg" variant="secondary" onClick={() => record(j.id, "partly")}>
-          I did part of it
+          {t("I did part of it")}
         </Button>
         <Button size="lg" variant="quiet" onClick={() => record(j.id, "not_yet")}>
-          Not yet
+          {t("Not yet")}
         </Button>
       </div>
       <p className="mt-6 text-[0.9375rem] text-ink-soft">
-        If it would help to show something first, there’s{" "}
-        <Link href="/card" className="font-semibold text-sea underline underline-offset-4">
-          a card you can hold up
-        </Link>
-        .
+        {rich("If it would help to show something first, there’s <a>a card you can hold up</a>.", {
+          a: (s) => (
+            <Link href="/card" className="font-semibold text-sea underline underline-offset-4">
+              {s}
+            </Link>
+          ),
+        })}
       </p>
     </Card>
   );
@@ -338,21 +343,21 @@ function Reflect({ j }: { j: Journey }) {
   return (
     <Card className="space-y-8 sm:p-9">
       <div>
-        <h2 className="text-2xl">{j.attempt?.outcome === "partly" ? "You did part of it" : "You did it"}</h2>
-        <p className="mt-2 text-ink-soft">Everything here is optional.</p>
+        <h2 className="text-2xl">{j.attempt?.outcome === "partly" ? t("You did part of it") : t("You did it")}</h2>
+        <p className="mt-2 text-ink-soft">{t("Everything here is optional.")}</p>
       </div>
-      {j.plan.prediction ? <Quote label="Beforehand, you expected">{j.plan.prediction}</Quote> : null}
-      <TextArea label="What actually happened?" optional value={whatHappened} onChange={(e) => setHappened(e.target.value)} maxLength={1000} />
+      {j.plan.prediction ? <Quote label={t("Beforehand, you expected")}>{j.plan.prediction}</Quote> : null}
+      <TextArea label={t("What actually happened?")} optional value={whatHappened} onChange={(e) => setHappened(e.target.value)} maxLength={1000} />
       <Ratings about="moment" value={ratings} onChange={setRatings} />
       <ChoiceChips
-        legend="Did any of this help?"
+        legend={t("Did any of this help?")}
         options={SUPPORT_OPTIONS.map((o) => ({ ...o, label: tx(o.label) }))}
         value={helped}
         onChange={setHelped}
         columns
       />
       <Button size="lg" onClick={() => save(j.id, { ratings, whatHappened: whatHappened.trim() || undefined, helped })}>
-        Save and finish
+        {t("Save and finish")}
       </Button>
     </Card>
   );
@@ -370,12 +375,12 @@ function Done({ j }: { j: Journey }) {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {j.plan.prediction ? (
             <Card>
-              <Quote label="What you expected">{j.plan.prediction}</Quote>
+              <Quote label={t("What you expected")}>{j.plan.prediction}</Quote>
             </Card>
           ) : null}
           {r?.whatHappened ? (
             <Card>
-              <Quote label="What happened">{r.whatHappened}</Quote>
+              <Quote label={t("What happened")}>{r.whatHappened}</Quote>
             </Card>
           ) : null}
         </div>
@@ -386,34 +391,38 @@ function Done({ j }: { j: Journey }) {
             <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
               {rated.map((k) => (
                 <div key={k} className="flex items-baseline justify-between gap-4">
-                  <dt className="text-ink-soft">{RATING_ITEMS[k].title}</dt>
-                  <dd className="font-semibold">{r?.ratings[k]} of 5</dd>
+                  <dt className="text-ink-soft">{t(RATING_ITEMS[k].title)}</dt>
+                  <dd className="font-semibold">{t("{n} of 5", { n: r?.ratings[k] ?? 0 })}</dd>
                 </div>
               ))}
             </dl>
           ) : null}
           {r?.helped.length ? (
-            <p className={rated.length ? "mt-5 border-t border-line pt-5" : undefined}>
-              <span className="font-semibold">What helped: </span>
-              {r.helped.map((id) => tx(labelFor(SUPPORT_OPTIONS, id)).toLowerCase().replace(/\bi\b/g, "I")).join("; ")}.
-            </p>
+            <div className={rated.length ? "mt-5 border-t border-line pt-5" : undefined}>
+              <h3 className="text-base">{t("What helped")}</h3>
+              <ul className="mt-1.5 space-y-1 text-ink-soft">
+                {r.helped.map((id) => (
+                  <li key={id}>{tx(labelFor(SUPPORT_OPTIONS, id))}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
         </Card>
       ) : null}
       <Card className="sm:p-9">
         <ChoiceCards
-          legend="What next, if anything?"
-          hint="These come from what you chose and told us, never from how you sounded."
+          legend={t("What next, if anything?")}
+          hint={t("These come from what you chose and told us, never from how you sounded.")}
           value={j.nextStep?.kind}
           onChange={(kind) => {
             const s = suggestions.find((x) => x.kind === kind);
             if (s) choose(j.id, { kind, label: s.label, href: s.href });
           }}
-          options={suggestions.map((s) => ({ id: s.kind, label: s.label, detail: s.detail }))}
+          options={suggestions.map((s) => ({ id: s.kind, label: t(s.label), detail: t(s.detail) }))}
         />
         {j.nextStep?.href ? (
           <ButtonLink href={j.nextStep.href} size="lg" className="mt-6">
-            Go there
+            {t("Go there")}
           </ButtonLink>
         ) : null}
       </Card>
@@ -426,10 +435,10 @@ function PlanSummary({ j }: { j: Journey }) {
   if (!j.plan.message && j.plan.supports.length === 0) return null;
   return (
     <div className="mt-6 space-y-4 rounded-field bg-ground p-5">
-      {j.plan.message ? <Quote label="What you want to get across">{j.plan.message}</Quote> : null}
+      {j.plan.message ? <Quote label={t("What you want to get across")}>{j.plan.message}</Quote> : null}
       {j.plan.supports.length ? (
         <div>
-          <p className="text-sm text-ink-soft">Leaning on</p>
+          <p className="text-sm text-ink-soft">{t("Leaning on")}</p>
           <ul className="mt-1 space-y-1">
             {j.plan.supports.map((id) => (
               <li key={id}>{tx(labelFor(SUPPORT_OPTIONS, id))}</li>

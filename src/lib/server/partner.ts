@@ -1,5 +1,7 @@
 import { ALL_SCENARIOS, CUSTOM_SCENARIO_ID, scenarioFromCustom, type Scenario } from "../content/scenarios";
-import { ASIDE_PREFIX, speakable } from "../conversation/machine";
+import { isAside } from "../conversation/aside";
+import { LANG_IDS, type Lang } from "../i18n";
+import { speakable } from "../speech/sentences";
 import { brokenRule, type ContractRule } from "../safety/screen";
 import type { CustomScenario, ListenerManner, Term } from "../types";
 
@@ -17,6 +19,7 @@ export interface TurnRequest {
   manner: ListenerManner;
   replyLength: "short" | "medium";
   term: Term;
+  language: Lang;
   messages: { role: "user" | "partner"; text: string }[];
 }
 
@@ -66,6 +69,8 @@ export function parseTurnRequest(body: unknown): TurnRequest | { error: string }
   } else {
     scenario = ALL_SCENARIOS.find((s) => s.id === scenarioId);
     if (!scenario) return { error: "Unknown scenario." };
+    // Scenes for children and teenagers have no notes for the AI partner: they only ever have the scripted one.
+    if (!scenario.brief) return { error: "This scene is not for the AI partner." };
   }
 
   if (!Array.isArray(body.messages)) return { error: "messages must be an array." };
@@ -89,6 +94,7 @@ export function parseTurnRequest(body: unknown): TurnRequest | { error: string }
     manner: oneOf(body.manner, ["warm", "neutral", "brisk"] as const, "warm"),
     replyLength: oneOf(body.replyLength, ["short", "medium"] as const, "short"),
     term: oneOf(body.term, ["stammer", "stutter"] as const, "stammer"),
+    language: oneOf(body.language, LANG_IDS, "en"),
     messages,
   };
 }
@@ -148,8 +154,9 @@ export class ReplyAssembler {
     return this.released.join(" ");
   }
 
-  get isAside(): boolean {
-    return this.buffer.trimStart().startsWith(ASIDE_PREFIX);
+  /** Whether the partner has said it is stepping out of the scene. */
+  get aside(): boolean {
+    return isAside(this.buffer);
   }
 
   push(delta: string): string[] {
@@ -171,7 +178,7 @@ export class ReplyAssembler {
       const rule = brokenRule(sentence);
       // Out of character the partner may talk about pace or speech (to decline
       // to judge it, say) — but it may never imitate a stammer.
-      const applies = rule !== null && (!this.isAside || rule === "imitation");
+      const applies = rule !== null && (!this.aside || rule === "imitation");
       if (applies) {
         this.blocked = rule;
         break;

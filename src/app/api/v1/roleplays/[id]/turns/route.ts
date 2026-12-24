@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { ASIDE_PREFIX } from "@/lib/conversation/machine";
+import { isAside } from "@/lib/conversation/aside";
 import { CONTRACT, SCENE_CUE, sceneNotes } from "@/lib/conversation/prompt";
 import { CRISIS_REPLY, DECLINED_REPLY, NEUTRAL_LINE, suggestsCrisis } from "@/lib/safety/screen";
 import { FixedWindowLimiter, RecentKeys, clientKey, envInt, isCrossSite, readJson } from "@/lib/server/limits";
@@ -42,7 +42,7 @@ function json(status: number, body: Record<string, unknown>, headers: Record<str
 function single(text: string): Response {
   const body: Wire[] = [
     { t: "delta", text },
-    { t: "done", text, aside: text.startsWith(ASIDE_PREFIX) },
+    { t: "done", text, aside: isAside(text) },
   ];
   return new Response(body.map((b) => JSON.stringify(b)).join("\n") + "\n", { headers: streamHeaders });
 }
@@ -120,6 +120,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/v1/roleplay
         manner: parsed.manner,
         replyLength: parsed.replyLength,
         term: parsed.term,
+        language: parsed.language,
       }),
       cache_control: { type: "ephemeral" },
     },
@@ -206,7 +207,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/v1/roleplay
           }
         }
 
-        send({ t: "done", text: finalText, aside: finalText.startsWith(ASIDE_PREFIX) });
+        send({ t: "done", text: finalText, aside: isAside(finalText) });
         if (outcome !== "ok") logEvent("partner.outcome", { outcome });
       } catch (error) {
         const { code, message } = describe(error);

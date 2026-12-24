@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { speakable } from "../speech/sentences";
+import { ASIDE_PREFIX } from "./aside";
 import {
-  ASIDE_PREFIX,
   initialState,
-  speakable,
   transition,
   userTurns,
   type Effect,
@@ -59,8 +59,7 @@ describe("the basic turn cycle", () => {
     expect(state.phase).toBe("ai_responding");
     expect(state.messages).toHaveLength(1);
     expect(effects.filter((e) => e.type === "tts.speak").map((e) => (e as { text: string }).text)).toEqual([
-      "Hi there!",
-      "What can I get for you?",
+      "Hi there! What can I get for you?",
     ]);
 
     ({ state, effects } = run(voice, [{ type: "SPEAKING_DONE" }], state));
@@ -406,7 +405,9 @@ describe("pause and stop always work", () => {
     const paused = run(voice, [{ type: "PAUSE" }, { type: "SPEAKING_DONE" }], speaking).state;
     expect(paused.phase).toBe("ai_responding");
     const { effects } = run(voice, [{ type: "RESUME" }], paused);
-    expect(effects.filter((e) => e.type === "tts.speak")).toHaveLength(2);
+    expect(effects.filter((e) => e.type === "tts.speak")).toEqual([
+      { type: "tts.speak", text: "Hi there! What can I get for you?" },
+    ]);
   });
 });
 
@@ -589,5 +590,26 @@ describe("speakable()", () => {
   it("flushes a trailing fragment only at the end", () => {
     expect(speakable("Okay then", 0, false).chunks).toEqual([]);
     expect(speakable("Okay then", 0, true).chunks).toEqual(["Okay then"]);
+  });
+});
+
+describe("speaking aloud with nothing listening", () => {
+  const aloud: MachineConfig = { ...voice, mode: "aloud" };
+
+  it("never touches the microphone, and takes “I’m finished” as the whole turn", () => {
+    const opened = run(aloud, [{ type: "START" }, { type: "SPEAKING_DONE" }]);
+    expect(opened.state).toMatchObject({ phase: "user_turn_open", inputVia: "aloud" });
+    expect(types(opened.effects)).not.toContain("mic.start");
+
+    const { state, effects } = run(aloud, [{ type: "FINISH_TURN" }], opened.state);
+    expect(state.phase).toBe("ai_responding");
+    expect(state.messages.at(-1)).toMatchObject({ role: "user", text: "", via: "aloud" });
+    expect(types(effects)).toContain("partner.request");
+    expect(types(effects).filter((e) => e.startsWith("mic."))).toEqual([]);
+  });
+
+  it("waits for as long as it takes, because no silence can be heard", () => {
+    const { state } = run(aloud, [{ type: "START" }, { type: "SPEAKING_DONE" }, { type: "SILENCE_ELAPSED", seconds: 600 }]);
+    expect(state.phase).toBe("user_turn_open");
   });
 });

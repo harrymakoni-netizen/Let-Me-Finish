@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { MODULES, getModule, searchModules, type Module } from "@/lib/content/modules";
 import { useApp, useData, useLanding, useStopwatch, useTx } from "@/lib/hooks";
+import { count, midSentence, msg, t } from "@/lib/i18n";
 import { cx, formatDuration } from "@/lib/util";
 import { Mark } from "../brand";
 import { Button, ButtonLink, TextButton } from "../ui/button";
@@ -13,17 +14,17 @@ import { Segmented, inputClass } from "../ui/form";
 import { BackLink, Band, Callout, EmptyState, LinkRow, NotHere, PageHeader, Tag, titleClass } from "../ui/layout";
 
 const KIND: Record<Module["kind"], string> = {
-  technique: "Technique",
-  acceptance: "Acceptance",
-  participation: "Taking part",
-  information: "Information",
+  technique: msg("Technique"),
+  acceptance: msg("Acceptance"),
+  participation: msg("Taking part"),
+  information: msg("Information"),
 };
 
 type View = "exercises" | "library" | "saved";
 const VIEWS: { id: View; label: string }[] = [
-  { id: "exercises", label: "Exercises" },
-  { id: "library", label: "Library" },
-  { id: "saved", label: "Saved" },
+  { id: "exercises", label: msg("Exercises") },
+  { id: "library", label: msg("Library") },
+  { id: "saved", label: msg("Saved") },
 ];
 
 export function PracticeScreen() {
@@ -47,21 +48,21 @@ export function PracticeScreen() {
   return (
     <div>
       <PageHeader
-        title="Practice"
-        lead="Short things to try on your own. All of it is optional, and different things suit different people."
+        title={t("Practice")}
+        lead={t("Short things to try on your own. All of it is optional, and different things suit different people.")}
       />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Segmented
-          legend="Show"
+          legend={t("Show")}
           hideLegend
-          options={VIEWS}
+          options={VIEWS.map((v) => ({ ...v, label: t(v.label) }))}
           value={view}
           onChange={(v) => router.replace(`/practice?view=${v}${daily}`, { scroll: false })}
         />
         {view === "library" ? (
           <div className="relative w-full sm:w-72">
             <label htmlFor={searchId} className="sr-only">
-              Search the library
+              {t("Search the library")}
             </label>
             <Search
               aria-hidden="true"
@@ -70,7 +71,7 @@ export function PracticeScreen() {
             <input
               id={searchId}
               type="search"
-              placeholder="Search the library"
+              placeholder={t("Search the library")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className={cx(inputClass, "pl-12")}
@@ -83,14 +84,14 @@ export function PracticeScreen() {
         <LinkRow
           className="mb-3"
           href="/practice/words"
-          title="Words that matter to you"
-          detail="Your name, your street, the drink you actually want. Keep them here and say them at your own pace."
-          meta={words ? `${words} saved` : undefined}
+          title={t("Words that matter to you")}
+          detail={t("Your name, your street, the drink you actually want. Keep them here and say them at your own pace.")}
+          meta={words ? t("{n} saved", { n: words }) : undefined}
         />
       ) : null}
 
       <p className="sr-only" role="status">
-        {list.length} {list.length === 1 ? "lesson" : "lessons"}
+        {count(list.length, "{n} lesson", "{n} lessons")}
       </p>
       {list.length ? (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -101,12 +102,10 @@ export function PracticeScreen() {
                 className="flex h-full flex-col rounded-card bg-surface p-5 transition-colors duration-200 hover:bg-sea-wash sm:p-7"
               >
                 <span className="flex items-center justify-between text-sm text-ink-soft">
-                  <span>
-                    {KIND[m.kind]}, {m.minutes} min
-                  </span>
+                  <span>{t("{kind}, {n} min", { kind: t(KIND[m.kind]), n: m.minutes })}</span>
                   {saved.includes(m.id) ? (
                     <span className="inline-flex items-center gap-1 text-sea">
-                      <BookmarkCheck aria-hidden="true" className="size-4" /> Saved
+                      <BookmarkCheck aria-hidden="true" className="size-4" /> {t("Saved")}
                     </span>
                   ) : null}
                 </span>
@@ -117,16 +116,17 @@ export function PracticeScreen() {
           ))}
         </ul>
       ) : view === "saved" ? (
-        <EmptyState title="Nothing saved yet">Open any lesson and choose Save to keep it here.</EmptyState>
+        <EmptyState title={t("Nothing saved yet")}>{t("Open any lesson and choose Save to keep it here.")}</EmptyState>
       ) : (
-        <EmptyState title="Nothing matches that">Try a shorter word, or clear the search to see everything.</EmptyState>
+        <EmptyState title={t("Nothing matches that")}>{t("Try a shorter word, or clear the search to see everything.")}</EmptyState>
       )}
 
       {MODULES.some((m) => m.review.status !== "reviewed") ? (
-        <Callout tone="warn" className="mt-8" title="Awaiting clinical review">
+        <Callout tone="warn" className="mt-8" title={t("Awaiting clinical review")}>
           <p>
-            These lessons have not yet been checked by a qualified {tx("{therapist}")}. Treat them as ideas, and skip anything
-            that doesn’t feel right.
+            {tx(
+              "These lessons have not yet been checked by a qualified {therapist}. Treat them as ideas, and skip anything that doesn’t feel right.",
+            )}
           </p>
         </Callout>
       ) : null}
@@ -140,17 +140,17 @@ export function ModuleView() {
   const m = getModule(id);
   if (!m)
     return (
-      <NotHere title="That lesson isn’t here" action={<ButtonLink href="/practice">See all exercises</ButtonLink>}>
-        It may have been renamed or removed.
+      <NotHere title={t("That lesson isn’t here")} action={<ButtonLink href="/practice">{t("See all exercises")}</ButtonLink>}>
+        {t("It may have been renamed or removed.")}
       </NotHere>
     );
   return <Lesson key={m.id} m={m} fromDaily={Boolean(params.get("daily"))} />;
 }
 
 const VERDICTS = [
-  { id: "useful", label: "Useful" },
-  { id: "unsure", label: "Not sure" },
-  { id: "not_for_me", label: "Not for me" },
+  { id: "useful", label: msg("Useful") },
+  { id: "unsure", label: msg("Not sure") },
+  { id: "not_for_me", label: msg("Not for me") },
 ] as const;
 
 function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
@@ -161,6 +161,7 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
   const toggleSaved = useApp((s) => s.toggleSavedModule);
   const saved = useData((d) => d.savedModuleIds.includes(m.id));
   const last = useData((d) => [...d.practice].reverse().find((p) => p.moduleId === m.id)?.verdict);
+  const verdict = VERDICTS.find((v) => v.id === last);
   const watch = useStopwatch();
   // -1 is the introduction; steps.length is the end.
   const [at, setAt] = useState(-1);
@@ -185,8 +186,8 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
   };
 
   const back = fromDaily
-    ? { href: "/home", label: "Today" }
-    : { href: guided ? "/practice" : "/practice?view=library", label: "Practice" };
+    ? { href: "/home", label: t("Today") }
+    : { href: guided ? "/practice" : "/practice?view=library", label: t("Practice") };
 
   return (
     <div>
@@ -202,14 +203,14 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
             onClick={() => toggleSaved(m.id)}
             aria-pressed={saved}
           >
-            {saved ? "Saved" : "Save"}
+            {saved ? t("Saved") : t("Save")}
           </Button>
         </div>
 
         {at === -1 ? (
           <div>
             <p className="text-ink-soft">
-              {KIND[m.kind]}, about {m.minutes} min
+              {t("{kind}, about {n} min", { kind: t(KIND[m.kind]), n: m.minutes })}
             </p>
             <h1 ref={landing} tabIndex={-1} className={cx(titleClass, "mt-2")}>
               {tx(m.title)}
@@ -220,9 +221,9 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
             {guided ? (
               <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Button size="lg" variant="voice" onClick={() => setAt(0)}>
-                  Begin
+                  {t("Begin")}
                 </Button>
-                <span className="text-ink-soft">{m.steps.length} steps. You choose when to move on.</span>
+                <span className="text-ink-soft">{t("{n} steps. You choose when to move on.", { n: m.steps.length })}</span>
               </div>
             ) : null}
           </div>
@@ -244,7 +245,7 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
             </div>
             <div key={at} className="rise flex flex-1 flex-col justify-center py-8" aria-live="polite">
               <p className="text-ink-soft">
-                Step {at + 1} of {m.steps.length}
+                {t("Step {n} of {total}", { n: at + 1, total: m.steps.length })}
               </p>
               <p className="mt-3 max-w-[26ch] font-display text-[2rem] font-semibold leading-tight sm:text-5xl sm:leading-[1.15]">
                 {tx(m.steps[at])}
@@ -257,10 +258,10 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
                 onClick={() => (at === m.steps.length - 1 ? finish() : setAt(at + 1))}
                 iconAfter={at === m.steps.length - 1 ? undefined : <ArrowRight aria-hidden="true" className="size-5" />}
               >
-                {at === m.steps.length - 1 ? "I’m finished" : "Next"}
+                {at === m.steps.length - 1 ? t("I’m finished") : t("Next")}
               </Button>
               <Button size="lg" variant="quiet" onClick={() => setAt(at - 1)}>
-                Back
+                {t("Back")}
               </Button>
             </div>
           </div>
@@ -269,12 +270,12 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
         {at === m.steps.length && guided ? (
           <div className="rise">
             <h1 ref={landing} tabIndex={-1} className={titleClass}>
-              How was that?
+              {t("How was that?")}
             </h1>
             <p className="mt-5 max-w-[38rem] text-lg text-ink-soft sm:text-xl">
-              Any answer is a good one. It helps you remember what suits you, and nothing else.
+              {t("Any answer is a good one. It helps you remember what suits you, and nothing else.")}
             </p>
-            <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="How was that?">
+            <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label={t("How was that?")}>
               {VERDICTS.map((v) => (
                 <Button
                   key={v.id}
@@ -288,7 +289,7 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
                     setLogged({ ...logged, verdict: v.id });
                   }}
                 >
-                  {v.label}
+                  {t(v.label)}
                 </Button>
               ))}
             </div>
@@ -305,7 +306,7 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
               ))}
             </div>
             {guided ? (
-              <Callout tone="warn" className="mt-8" title="Not for everyone">
+              <Callout tone="warn" className="mt-8" title={t("Not for everyone")}>
                 <p>{tx(m.contraindications)}</p>
               </Callout>
             ) : (
@@ -313,12 +314,12 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
             )}
             <p className="mt-6 flex flex-wrap items-center gap-2 text-sm text-ink-faint">
               {m.review.status === "reviewed" ? (
-                <Tag tone="sea">Reviewed {m.review.reviewedOn}</Tag>
+                <Tag tone="sea">{t("Reviewed {date}", { date: m.review.reviewedOn ?? "" })}</Tag>
               ) : (
-                <Tag tone="warn">Awaiting clinical review</Tag>
+                <Tag tone="warn">{t("Awaiting clinical review")}</Tag>
               )}
-              Version {m.version}
-              {last ? `. Last time you said: ${VERDICTS.find((v) => v.id === last)?.label.toLowerCase()}.` : ""}
+              {t("Version {n}", { n: m.version })}
+              {verdict ? `. ${t("Last time you said: {verdict}.", { verdict: midSentence(t(verdict.label)) })}` : ""}
             </p>
           </div>
         ) : null}
@@ -327,11 +328,11 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
           <div className="-mt-4 flex flex-wrap items-center gap-x-4 text-[0.9375rem] text-ink-soft">
             {watch.running ? (
               <TextButton onClick={watch.stop}>
-                <Square aria-hidden="true" className="size-4" /> Stop the timer
+                <Square aria-hidden="true" className="size-4" /> {t("Stop the timer")}
               </TextButton>
             ) : (
               <TextButton onClick={watch.start}>
-                <Play aria-hidden="true" className="size-4" /> {watch.elapsed ? "Carry on timing" : "Time this, if it helps"}
+                <Play aria-hidden="true" className="size-4" /> {watch.elapsed ? t("Carry on timing") : t("Time this, if it helps")}
               </TextButton>
             )}
             {watch.elapsed > 0 ? <span>{formatDuration(watch.elapsed)}</span> : null}
@@ -340,7 +341,7 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
 
         {at === m.steps.length && guided ? (
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href={back.href}>{fromDaily ? "Back to today" : "Done"}</ButtonLink>
+            <ButtonLink href={back.href}>{fromDaily ? t("Back to today") : t("Done")}</ButtonLink>
             <Button
               variant="quiet"
               onClick={() => {
@@ -349,7 +350,7 @@ function Lesson({ m, fromDaily }: { m: Module; fromDaily: boolean }) {
                 setAt(0);
               }}
             >
-              Go through it again
+              {t("Go through it again")}
             </Button>
           </div>
         ) : null}

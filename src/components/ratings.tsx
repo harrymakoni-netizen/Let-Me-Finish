@@ -1,6 +1,7 @@
 "use client";
 
 import { RATING_ITEMS, RATING_ORDER } from "@/lib/content/options";
+import { t } from "@/lib/i18n";
 import type { SelfRatings } from "@/lib/types";
 import { RatingScale } from "./ui/form";
 
@@ -19,9 +20,9 @@ export function Ratings({
       {RATING_ORDER.map((key) => (
         <RatingScale
           key={key}
-          legend={about === "today" ? RATING_ITEMS[key].question : RATING_ITEMS[key].momentQuestion}
-          low={RATING_ITEMS[key].low}
-          high={RATING_ITEMS[key].high}
+          legend={t(about === "today" ? RATING_ITEMS[key].question : RATING_ITEMS[key].momentQuestion)}
+          low={t(RATING_ITEMS[key].low)}
+          high={t(RATING_ITEMS[key].high)}
           value={value[key]}
           onChange={(rating) => {
             const next = { ...value };

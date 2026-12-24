@@ -5,7 +5,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChoiceCards, TextArea, TextInput } from "@/components/ui/form";
 import { Callout, PageHeader } from "@/components/ui/layout";
+import { namesFrom } from "@/lib/content/scenarios";
 import { useApp, useData } from "@/lib/hooks";
+import { t } from "@/lib/i18n";
 import type { CustomScenario } from "@/lib/types";
 
 const EMPTY: CustomScenario = {
@@ -28,6 +30,7 @@ export function SceneEditor() {
 function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
   const router = useRouter();
   const saveScene = useApp((s) => s.saveScene);
+  const adult = useData((d) => d.profile.ageGroup === "adult");
   const [scene, setScene] = useState<CustomScenario>({
     title: initial.title,
     partner: initial.partner,
@@ -44,7 +47,7 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
   const save = (thenStart: boolean) => {
     setTried(true);
     if (missing) return;
-    const title = scene.title.trim() || `Talking with ${scene.partner.trim()}`;
+    const title = scene.title.trim() || t("Talking with {name}", { name: namesFrom(scene.partner).mid });
     const sceneId = saveScene({ ...scene, title }, id);
     router.push(thenStart ? `/talk/session?scene=${sceneId}` : "/talk");
   };
@@ -52,9 +55,9 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title={id ? "Edit your scene" : "Write your own scene"}
-        lead="Describe a conversation you actually have coming up. The more it sounds like the real thing, the more useful the rehearsal."
-        back={{ href: "/talk", label: "Talk" }}
+        title={id ? t("Edit your scene") : t("Write your own scene")}
+        lead={t("Describe a conversation you actually have coming up. The more it sounds like the real thing, the more useful the rehearsal.")}
+        back={{ href: "/talk", label: t("Talk") }}
       />
       <form
         className="space-y-7 rounded-card bg-surface p-5 sm:p-9"
@@ -65,8 +68,8 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
         }}
       >
         <TextInput
-          label="Who will you be talking to?"
-          hint="For example: my landlord, the receptionist at my GP surgery, my course tutor."
+          label={t("Who will you be talking to?")}
+          hint={t("For example: my landlord, the receptionist at my GP surgery, my course tutor.")}
           value={scene.partner}
           onChange={(e) => set("partner", e.target.value)}
           maxLength={200}
@@ -74,49 +77,49 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
         />
         {tried && missing ? (
           <p role="alert" className="-mt-4 text-[0.9375rem] font-semibold text-danger">
-            Say who the other person is, so the partner knows who to be.
+            {t("Say who the other person is, so the partner knows who to be.")}
           </p>
         ) : null}
         <TextArea
-          label="Where and when is it?"
+          label={t("Where and when is it?")}
           optional
-          hint="A sentence is enough: on the phone on Monday morning; at the front desk; in a seminar of twelve people."
+          hint={t("A sentence is enough: on the phone on Monday morning; at the front desk; in a seminar of twelve people.")}
           value={scene.setting}
           onChange={(e) => set("setting", e.target.value)}
           maxLength={400}
         />
         <TextArea
-          label="What do you want to say or get done?"
+          label={t("What do you want to say or get done?")}
           optional
-          hint="For example: ask for the boiler to be fixed this week; explain why I missed the deadline."
+          hint={t("For example: ask for the boiler to be fixed this week; explain why I missed the deadline.")}
           value={scene.aim}
           onChange={(e) => set("aim", e.target.value)}
           maxLength={400}
         />
         <ChoiceCards
-          legend="How does it happen?"
+          legend={t("How does it happen?")}
           legendClassName="font-semibold"
           layout="row"
           options={[
-            { id: "in_person", label: "Face to face" },
-            { id: "phone", label: "On the phone" },
+            { id: "in_person", label: t("Face to face") },
+            { id: "phone", label: t("On the phone") },
           ]}
           value={scene.channel}
           onChange={(v) => set("channel", v)}
         />
         <ChoiceCards
-          legend="Who speaks first?"
+          legend={t("Who speaks first?")}
           legendClassName="font-semibold"
           layout="row"
           options={[
-            { id: "partner", label: "They do" },
-            { id: "user", label: "I do" },
+            { id: "partner", label: t("They do") },
+            { id: "user", label: t("I do") },
           ]}
           value={scene.whoStarts}
           onChange={(v) => set("whoStarts", v)}
         />
         <TextInput
-          label="A name for this scene"
+          label={t("A name for this scene")}
           optional
           value={scene.title}
           onChange={(e) => set("title", e.target.value)}
@@ -124,16 +127,17 @@ function SceneForm({ id, initial }: { id?: string; initial: CustomScenario }) {
         />
         <Callout tone="note">
           <p>
-            Your scene is saved on this device. If you use the AI partner, this description is sent with the
-            conversation so it can play the part. Leave out anything private, like full names or account numbers.
+            {adult
+              ? t("Your scene is saved on this device. If you use the AI partner, this description is sent with the conversation so it can play the part. Leave out anything private, like full names or account numbers.")
+              : t("Your scene is saved on this device and isn’t sent anywhere.")}
           </p>
         </Callout>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" size="lg">
-            Save and rehearse
+            {t("Save and rehearse")}
           </Button>
           <Button type="button" variant="secondary" size="lg" onClick={() => save(false)}>
-            Save for later
+            {t("Save for later")}
           </Button>
         </div>
       </form>

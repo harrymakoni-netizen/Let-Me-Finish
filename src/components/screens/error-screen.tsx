@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { t } from "@/lib/i18n";
 import { Button, ButtonLink } from "../ui/button";
 import { PageHeader } from "../ui/layout";
 
@@ -11,13 +12,13 @@ export function ErrorScreen({ error, retry }: { error: unknown; retry: () => voi
   }, [error]);
   return (
     <div role="alert">
-      <PageHeader title="This page hit a problem" lead="That’s our fault, not yours. Anything you’ve already saved is still on this device." />
+      <PageHeader title={t("This page hit a problem")} lead={t("That’s our fault, not yours. Anything you’ve already saved is still on this device.")} />
       <div className="flex flex-wrap gap-2">
         <Button size="lg" onClick={() => retry()}>
-          Try again
+          {t("Try again")}
         </Button>
         <ButtonLink href="/support" size="lg" variant="secondary">
-          Support
+          {t("Support")}
         </ButtonLink>
       </div>
     </div>
