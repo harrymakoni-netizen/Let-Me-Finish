@@ -454,6 +454,29 @@ a {
   }
 }
 
+/* Dot, in the part of the app for children. */
+.dot-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dot-mouth 520ms ease-in-out infinite alternate;
+}
+@keyframes dot-mouth {
+  from {
+    transform: scaleY(0.45);
+  }
+}
+.dot-hop {
+  animation: dot-hop 700ms cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+@keyframes dot-hop {
+  35% {
+    transform: translateY(-9px);
+  }
+  70% {
+    transform: translateY(2px);
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Small shared pieces
    --------------------------------------------------------------------------- */

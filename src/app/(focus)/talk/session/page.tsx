@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ByAge } from "@/components/age";
+import { KidsSession } from "@/components/kids/session";
 import { Say } from "@/components/language";
 import { SessionScreen } from "@/components/talk/session-screen";
 
@@ -14,7 +16,9 @@ export default function SessionPage() {
         </p>
       }
     >
-      <SessionScreen />
+      <ByAge child={<KidsSession />}>
+        <SessionScreen />
+      </ByAge>
     </Suspense>
   );
 }

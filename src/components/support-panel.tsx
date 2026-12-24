@@ -5,10 +5,11 @@ import { ExternalLink, LifeBuoy, Phone } from "lucide-react";
 import { REGION_OPTIONS } from "@/lib/content/options";
 import { contactAction, crisisLines, emergencyNumber, supportFor, type Contact } from "@/lib/content/support";
 import { useData, useTx } from "@/lib/hooks";
-import { rich } from "./language";
 import { t } from "@/lib/i18n";
+import { cx } from "@/lib/util";
+import { rich } from "./language";
 
-function ContactRow({ contact }: { contact: Contact }) {
+function ContactRow({ contact, plate }: { contact: Contact; plate: string }) {
   const tx = useTx();
   const external = contact.href?.startsWith("http");
   const body = (
@@ -22,12 +23,12 @@ function ContactRow({ contact }: { contact: Contact }) {
       {contact.detail ? <span className="mt-1 block text-[0.9375rem] text-ink-soft">{tx(contact.detail)}</span> : null}
     </>
   );
-  if (!contact.href) return <div className="h-full rounded-field bg-surface p-4 sm:p-5">{body}</div>;
+  if (!contact.href) return <div className={cx("h-full rounded-field p-4 sm:p-5", plate)}>{body}</div>;
   return (
     <a
       href={contact.href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="block h-full rounded-field bg-surface p-4 wrap-anywhere transition-shadow hover:shadow-lift sm:p-5"
+      className={cx("block h-full rounded-field p-4 wrap-anywhere transition-shadow hover:shadow-lift sm:p-5", plate)}
     >
       {body}
       {external ? <span className="sr-only"> {t("(opens in a new tab)")}</span> : null}
@@ -35,12 +36,13 @@ function ContactRow({ contact }: { contact: Contact }) {
   );
 }
 
-export function ContactList({ contacts }: { contacts: Contact[] }) {
+/** `onCard` is for a list that already sits on a card, and has to stand out from it. */
+export function ContactList({ contacts, onCard }: { contacts: Contact[]; onCard?: boolean }) {
   return (
     <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
       {contacts.map((c) => (
         <li key={c.name + (c.href ?? "")}>
-          <ContactRow contact={c} />
+          <ContactRow contact={c} plate={onCard ? "bg-ground" : "bg-surface"} />
         </li>
       ))}
     </ul>

@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import type { AgeGroup } from "../types";
 import type { Scenario } from "./scenarios";
 
@@ -321,6 +322,13 @@ export const KIDS_GAMES: Scenario[] = [
 
 export const KIDS_SCENARIOS: Scenario[] = [...KIDS_TALKS, ...KIDS_GAMES];
 
+/** How the talks are laid out. Every one of them is in exactly one place. */
+export const KIDS_PLACES: { title: string; talks: string[] }[] = [
+  { title: msg("With other children"), talks: ["playground-hello", "join-a-game", "party-invite", "tell-a-friend"] },
+  { title: msg("At school"), talks: ["name-call", "ask-for-help", "show-and-tell"] },
+  { title: msg("With grown-ups"), talks: ["ice-cream", "phone-grandpa", "tell-a-grown-up"] },
+];
+
 export interface StoryPage {
   /** Read out by Dot. `{stammer}` placeholders allowed. */
   text: string;
@@ -386,8 +394,9 @@ export function getStory(id: string | null): Story | undefined {
 /** Said by Dot around the scenes. Kept here so they can be recorded with everything else. */
 export const DOT = {
   hello: "Hello! I’m Dot. What shall we do today?",
-  yourTurn: "It’s your turn. Say it out loud, then press the pink button when you’ve finished.",
+  how: "When it’s your turn, say it out loud. Then press the big pink button.",
   feeling: "How was that?",
   thanks: "Thank you for telling me.",
+  hard: "Thank you for telling me. Would you like to talk to a grown-up about it?",
   help: "If you’re sad, or worried, or someone is hurting you, tell a grown-up you trust. You can tell a teacher, or someone in your family. You can also phone one of these numbers.",
 } as const;

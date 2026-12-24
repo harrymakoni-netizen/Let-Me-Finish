@@ -5,10 +5,11 @@ test("first session without a voice sample, then a typed conversation that waits
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Start as a guest" }).first().click();
-  await page.getByLabel(/I’m 18 or over/).check();
+  await page.getByRole("radio", { name: /An adult/ }).check();
   await page.getByLabel(/practice companion/).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /^Type/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Look around first" }).click();
   await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)|Still up/ })).toBeVisible();
@@ -61,7 +62,10 @@ test("a kept conversation can be read again, and deleted", async ({ page }) => {
   await page.getByRole("link", { name: /Booking an appointment by phone/ }).click();
   await expect(page.getByText("I’d like to book a check-up, please.")).toBeVisible();
   await page.getByRole("button", { name: "Delete this conversation" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /Delete/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Delete/ })
+    .click();
   await page.waitForURL("**/progress");
   expect(await saved(page)).not.toContain("check-up");
 });

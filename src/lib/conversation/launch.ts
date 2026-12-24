@@ -91,6 +91,9 @@ function isSameScene(launch: Launch, snap: ConversationSnapshot): boolean {
 
 function freshLaunch(params: LaunchParams, data: AppData): Launch | null {
   const fromDaily = Boolean(params.daily);
+  // Journeys and home-made scenes are written by, and for, someone older.
+  const child = data.profile.ageGroup === "child";
+  if (child && (params.journey || params.scene)) return null;
   if (params.journey) {
     const journey = data.journeys.find((j) => j.id === params.journey);
     if (!journey) return null;

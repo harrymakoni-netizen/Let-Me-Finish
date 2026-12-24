@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { person, seed } from "./seed";
+import { child, person, seed } from "./seed";
 
 const PUBLIC = ["/", "/privacy", "/start", "/support"];
 const SCREENS = [
@@ -19,6 +19,17 @@ const SCREENS = [
   "/settings",
   "/support",
   "/card",
+];
+
+/** The same addresses can hold something quite different for a child. */
+const FOR_CHILDREN = [
+  "/home",
+  "/talk",
+  "/talk/session?scenario=playground-hello",
+  "/practice",
+  "/practice/view?id=what-is-it",
+  "/support",
+  "/settings",
 ];
 
 async function expectAccessible(page: Page) {
@@ -54,6 +65,30 @@ for (const theme of ["light", "dark"]) {
     });
   }
 
+  for (const path of FOR_CHILDREN) {
+    test(`accessible to a child in ${theme}: ${path}`, async ({ page }) => {
+      await seed(page, child({ settings: { theme } }));
+      await open(page, path);
+      await expectAccessible(page);
+    });
+  }
+
+  test(`accessible to a child in ${theme}: a scene, start to finish`, async ({ page }) => {
+    await seed(page, child({ settings: { theme } }));
+    await open(page, "/talk/session?scenario=join-a-game");
+    await page.getByRole("button", { name: "Let’s go!" }).click();
+    await expect(page.getByRole("button", { name: "I’m finished" })).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Carry on" }).click();
+    await page.getByRole("button", { name: "I’m finished" }).click();
+    await expect(page.getByText("What do you want to be?")).toBeVisible();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.getByRole("button", { name: "Hard" }).click();
+    await expectAccessible(page);
+  });
+
   test(`accessible in ${theme}: a conversation, start to finish`, async ({ page }) => {
     await seed(page, person({ settings: { theme } }));
     await open(page, "/talk/session?scenario=coffee-order");
@@ -70,10 +105,10 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
-for (const path of SCREENS) {
-  test(`fits a small phone at the largest text size: ${path}`, async ({ page }) => {
+for (const [who, path] of [...SCREENS.map((p) => [person, p] as const), ...FOR_CHILDREN.map((p) => [child, p] as const)]) {
+  test(`fits a small phone at the largest text size, for a ${who.name}: ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await seed(page, person({ settings: { theme: "light", fontScale: 1.5 } }));
+    await seed(page, who({ settings: { theme: "light", fontScale: 1.5 } }));
     await open(page, path);
     // The test means nothing unless the larger size is really on.
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("24px");

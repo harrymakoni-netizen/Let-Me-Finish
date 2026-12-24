@@ -216,6 +216,8 @@ export interface ConversationSnapshot {
   draft: string;
 }
 
+export type Felt = "good" | "okay" | "hard";
+
 export interface RoleplaySession {
   id: ID;
   scenarioId: string;
@@ -230,6 +232,8 @@ export interface RoleplaySession {
   /** Consent versions in force when the session ran. */
   consentSnapshot: Partial<Record<ConsentPurpose, string>>;
   ratings?: SelfRatings;
+  /** A child's answer to "How was that?". */
+  felt?: Felt;
   note?: string;
   /** Present only when the person has opted in to keeping transcripts. */
   transcript?: ChatMessage[];

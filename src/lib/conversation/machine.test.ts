@@ -565,8 +565,59 @@ describe("marking asides and scene endings", () => {
     const responding = run(text, [{ type: "START" }, { type: "DRAFT_EDIT", text: "Thanks, bye" }, { type: "FINISH_TURN" }]).state;
     const { state } = run(text, [{ type: "REPLY_DONE", text: "Goodbye!", closing: true, beat: 6 }], responding);
     expect(state.sceneClosed).toBe(true);
-    expect(state.phase).toBe("user_turn_open");
+    // Whether there is anything more to say is theirs to decide.
+    expect(state.phase).toBe("idle");
     expect(state.messages.at(-1)?.beat).toBe(6);
+  });
+
+  it("stops at the goodbye even when it is cut short", () => {
+    const spoken = { ...text, speakReplies: true };
+    const responding = run(text, [{ type: "START" }, { type: "DRAFT_EDIT", text: "Thanks, bye" }, { type: "FINISH_TURN" }]).state;
+    // While it is being said.
+    const saying = run(spoken, [{ type: "REPLY_DONE", text: "Goodbye!", closing: true, beat: 6 }], responding).state;
+    expect(saying.phase).toBe("ai_responding");
+    const cut = run(spoken, [{ type: "OPEN_TURN" }], saying);
+    expect(cut.state.phase).toBe("idle");
+    expect(types(cut.effects)).toContain("tts.cancel");
+    // Before it has even arrived.
+    const early = run(spoken, [{ type: "OPEN_TURN" }, { type: "REPLY_DONE", text: "Goodbye!", closing: true, beat: 6 }], responding);
+    expect(early.state.phase).toBe("idle");
+  });
+
+  it("opens their turn as usual if the partner has more to say after all", () => {
+    const { state } = run(
+      text,
+      [
+        { type: "START" },
+        { type: "DRAFT_EDIT", text: "Bye" },
+        { type: "FINISH_TURN" },
+        { type: "REPLY_DONE", text: "Goodbye!", closing: true },
+        { type: "OPEN_TURN" },
+        { type: "DRAFT_EDIT", text: "Oh, one thing." },
+        { type: "FINISH_TURN" },
+        { type: "REPLY_DONE", text: "Yes?", closing: false },
+      ],
+      undefined,
+    );
+    expect(state.sceneClosed).toBe(false);
+    expect(state.phase).toBe("user_turn_open");
+  });
+
+  it("lets them keep talking after the goodbye, for as long as they like", () => {
+    const responding = run(text, [{ type: "START" }, { type: "DRAFT_EDIT", text: "Thanks, bye" }, { type: "FINISH_TURN" }]).state;
+    const { state } = run(
+      text,
+      [
+        { type: "REPLY_DONE", text: "Goodbye!", closing: true, beat: 6 },
+        { type: "OPEN_TURN" },
+        { type: "DRAFT_EDIT", text: "One more thing." },
+        { type: "FINISH_TURN" },
+        { type: "REPLY_DONE", text: "Okay.", closing: true, beat: 7 },
+      ],
+      responding,
+    );
+    expect(state.messages.map((m) => m.text).slice(-4)).toEqual(["Thanks, bye", "Goodbye!", "One more thing.", "Okay."]);
+    expect(state.phase).toBe("idle");
   });
 });
 

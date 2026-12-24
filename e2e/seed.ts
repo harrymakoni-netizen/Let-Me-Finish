@@ -73,6 +73,34 @@ export function person(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** A child who has been here before, and the grown-up who set it up. */
+export function child(overrides: Record<string, unknown> = {}) {
+  return {
+    schema: 1,
+    createdAt: daysAgo(4),
+    onboardedAt: daysAgo(4),
+    ageConfirmedAt: daysAgo(4),
+    grownUpAt: daysAgo(4),
+    profile: { ageGroup: "child", preferredName: "Noor", term: "stammer", mode: "aloud", region: "uk" },
+    consents: [{ id: "c", purpose: "core", version: "2026-12-24", grantedAt: daysAgo(4) }],
+    roleplays: [
+      {
+        id: "k1",
+        scenarioId: "game-rather",
+        title: "Would you rather?",
+        mode: "aloud",
+        partner: "scripted",
+        startedAt: daysAgo(1),
+        endedAt: daysAgo(1),
+        userTurns: 5,
+        consentSnapshot: {},
+        felt: "good",
+      },
+    ],
+    ...overrides,
+  };
+}
+
 /** Puts data in the browser before the first page loads, and leaves later saves alone. */
 export async function seed(page: Page, data: Record<string, unknown>) {
   await page.addInitScript(

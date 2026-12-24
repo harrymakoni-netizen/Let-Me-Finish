@@ -207,7 +207,7 @@ function WhoCards({ value, onChange }: { value: AgeGroup | undefined; onChange: 
               className={cx(
                 "group flex cursor-pointer items-center gap-4 rounded-card border-2 p-4 transition-colors sm:flex-col sm:items-stretch sm:gap-5 sm:p-5",
                 "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
-                checked ? "border-sea bg-sea-wash" : "border-transparent bg-surface hover:border-line-strong",
+                checked ? "border-sea bg-ground shadow-lift" : "border-transparent bg-surface hover:border-line-strong",
               )}
             >
               <SceneArt

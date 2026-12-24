@@ -45,6 +45,7 @@ import { t } from "@/lib/i18n";
 import { useApp, useData, useTx } from "@/lib/hooks";
 import type { ChatMessage } from "@/lib/types";
 import { cx } from "@/lib/util";
+import { useFollowFocus, useKeepAwake, usePauseWhenHidden } from "./use-session";
 
 /** What ends a turn, said truthfully for the settings in force. */
 export function turnRule(partnerName: string, autoEndSeconds: number | null): string {
@@ -416,7 +417,7 @@ function Line({
  * The one big control: the fermata itself. While the turn is yours the arc is
  * held over a solid dot; while it is theirs the arc is gone and the dot hollow.
  */
-function Dot({
+export function TurnButton({
   solid = true,
   held,
   small,
@@ -464,7 +465,7 @@ function Dot({
   );
 }
 
-function SideButton({ icon, children, ...rest }: { icon: ReactNode; children: ReactNode } & ComponentProps<"button">) {
+export function SideButton({ icon, children, ...rest }: { icon: ReactNode; children: ReactNode } & ComponentProps<"button">) {
   return (
     <button
       type="button"
@@ -504,17 +505,11 @@ function TurnPanel({
   // Only while no microphone is on, or it would hear the partner and take it for them.
   const canHearAgain = spoken && m.messages.some((x) => x.role === "partner");
 
-  // When the main action changes, keep the keyboard on it: Space or Enter is
-  // then always "the next thing", including "I'm finished".
-  const focusKey = `${m.phase}:${m.paused}:${m.inputVia}:${m.ready?.awaitingTranscript}:${m.ready?.empty}`;
-  useEffect(() => {
-    const active = document.activeElement;
-    const adrift = !active || active === document.body || active.closest("[data-turn-panel]") !== null;
-    if (!adrift) return;
+  useFollowFocus(`${m.phase}:${m.paused}:${m.inputVia}:${m.ready?.awaitingTranscript}:${m.ready?.empty}`, () => {
     if (m.phase === "user_turn_open" && m.inputVia === "text" && !m.paused) textRef.current?.focus();
     // The panel is always on screen, so there is nothing to scroll to.
     else primaryRef.current?.focus({ preventScroll: true });
-  }, [focusKey, m.phase, m.inputVia, m.paused]);
+  });
 
   const panel = (children: ReactNode) => (
     <section
@@ -554,27 +549,29 @@ function TurnPanel({
         voiceCapable ? t("Paused. The microphone is off.") : t("Paused."),
         t("Everything you’ve said so far is still here."),
       ),
-      <Dot
+      <TurnButton
         ref={primaryRef}
         icon={<Play aria-hidden="true" className="size-9" />}
         onClick={() => controller.dispatch({ type: "RESUME" })}
       >
         {t("Resume")}
-      </Dot>,
+      </TurnButton>,
     );
   }
 
   if (m.phase === "ai_responding") {
     return moment(
-      status(m.reply?.complete ? t("{name} is speaking.", { name: partnerName }) : t("{name} is replying…", { name: partnerName })),
-      <Dot
+      status(
+        m.reply?.complete ? t("{name} is speaking.", { name: partnerName }) : t("{name} is replying…", { name: partnerName }),
+      ),
+      <TurnButton
         ref={primaryRef}
         solid={false}
         icon={<SkipForward aria-hidden="true" className="size-9" />}
         onClick={() => controller.dispatch({ type: "OPEN_TURN" })}
       >
-        {t("Skip to my turn")}
-      </Dot>,
+        {m.sceneClosed ? t("Skip") : t("Skip to my turn")}
+      </TurnButton>,
     );
   }
 
@@ -599,7 +596,7 @@ function TurnPanel({
             onChange={(e) => controller.dispatch({ type: "DRAFT_EDIT", text: e.target.value })}
             className={box}
           />
-          <Dot
+          <TurnButton
             ref={primaryRef}
             small
             className="self-center"
@@ -611,7 +608,7 @@ function TurnPanel({
             }}
           >
             {t("Send")}
-          </Dot>
+          </TurnButton>
         </div>
         <Button
           variant="quiet"
@@ -661,7 +658,7 @@ function TurnPanel({
               }}
               className={box}
             />
-            <Dot
+            <TurnButton
               ref={primaryRef}
               small
               className="self-center"
@@ -674,7 +671,7 @@ function TurnPanel({
               }}
             >
               {t("I’m finished")}
-            </Dot>
+            </TurnButton>
           </div>
           <div className="mt-1 min-h-6 short:absolute short:right-(--gutter-right) short:top-0 lg:short:right-0">
             {mode !== "text" ? (
@@ -716,7 +713,10 @@ function TurnPanel({
           )}
         >
           <div className="[grid-area:status]">
-            {status(t("Your turn. Say it out loud."), t("Nothing is listening. Take as long as you like, then press “I’m finished”."))}
+            {status(
+              t("Your turn. Say it out loud."),
+              t("Nothing is listening. Take as long as you like, then press “I’m finished”."),
+            )}
           </div>
           <div className="mt-5 flex justify-center [grid-area:type] @max-xs:mt-3 short:mt-0">
             <SideButton
@@ -726,7 +726,7 @@ function TurnPanel({
               {t("Type instead")}
             </SideButton>
           </div>
-          <Dot
+          <TurnButton
             ref={primaryRef}
             held
             className="mt-5 [grid-area:dot] @max-xs:mt-3 short:mt-0 short:justify-self-end"
@@ -735,7 +735,7 @@ function TurnPanel({
             onClick={() => controller.dispatch({ type: "FINISH_TURN" })}
           >
             {t("I’m finished")}
-          </Dot>
+          </TurnButton>
           <div className="mt-5 flex justify-center [grid-area:again] @max-xs:mt-3 short:mt-0">
             {canHearAgain ? (
               <SideButton icon={<Volume2 aria-hidden="true" className="size-6" />} onClick={() => controller.hearAgain()}>
@@ -764,7 +764,9 @@ function TurnPanel({
               ? status(t("Your turn. Listening."), turnRule(partnerName, autoEnd.seconds))
               : status(
                   <>
-                    <span className="@max-xs:hidden short:@max-2xl:hidden">{t("Your turn. Listening for as long as you need.")}</span>
+                    <span className="@max-xs:hidden short:@max-2xl:hidden">
+                      {t("Your turn. Listening for as long as you need.")}
+                    </span>
                     <span className="hidden @max-xs:inline short:@max-2xl:inline">{t("Your turn. Listening.")}</span>
                   </>,
                   t("Silence never ends your turn. Only “I’m finished” does."),
@@ -794,7 +796,7 @@ function TurnPanel({
               {t("Type instead")}
             </SideButton>
           </div>
-          <Dot
+          <TurnButton
             ref={primaryRef}
             held
             className="mt-5 [grid-area:dot] @max-xs:mt-3 short:mt-0 short:justify-self-end"
@@ -803,7 +805,7 @@ function TurnPanel({
             onClick={() => controller.dispatch({ type: "FINISH_TURN" })}
           >
             {t("I’m finished")}
-          </Dot>
+          </TurnButton>
           <div className="mt-5 flex justify-center [grid-area:hide] @max-xs:mt-3 short:mt-0">
             <SideButton
               icon={showWords ? <EyeOff aria-hidden="true" className="size-6" /> : <Eye aria-hidden="true" className="size-6" />}
@@ -844,18 +846,36 @@ function TurnPanel({
       </Callout>,
     );
   }
+  const openTurn = () => controller.dispatch({ type: "OPEN_TURN" });
+  if (m.sceneClosed) {
+    return moment(
+      status(t("That’s the end of this scene."), t("Finish here, or keep talking if there’s more you’d like to say.")),
+      <>
+        <span aria-hidden="true" className="w-24 short:hidden" />
+        <TurnButton
+          ref={primaryRef}
+          icon={<Check aria-hidden="true" className="size-10" strokeWidth={2.5} />}
+          onClick={() => controller.dispatch({ type: "STOP" })}
+        >
+          {t("Finish")}
+        </TurnButton>
+        <span className="flex w-24 items-center short:order-first short:w-auto">
+          <SideButton icon={<Speech aria-hidden="true" className="size-6" />} onClick={openTurn}>
+            {t("Keep talking")}
+          </SideButton>
+        </span>
+      </>,
+    );
+  }
   return moment(
-    status(
-      m.sceneClosed ? t("That’s the end of this scene.") : t("Ready when you are."),
-      m.sceneClosed ? t("End whenever you like, or keep going.") : undefined,
-    ),
-    <Dot
+    status(t("Ready when you are.")),
+    <TurnButton
       ref={primaryRef}
       icon={voiceCapable ? <Mic aria-hidden="true" className="size-9" /> : <Pencil aria-hidden="true" className="size-8" />}
-      onClick={() => controller.dispatch({ type: "OPEN_TURN" })}
+      onClick={openTurn}
     >
       {t("Start my turn")}
-    </Dot>,
+    </TurnButton>,
   );
 }
 
@@ -923,49 +943,4 @@ function settle(column: HTMLElement | null, place: Place) {
   if (urgent) urgent.scrollIntoView({ block: "end" });
   else window.scrollTo({ top: document.documentElement.scrollHeight });
   noteWhere(place);
-}
-
-/** Leaving the tab or the screen pauses everything: no microphone runs unseen. */
-function usePauseWhenHidden(controller: ConversationController) {
-  const shown = useRef(false);
-  useEffect(() => {
-    shown.current = true;
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") controller.suspend();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", onVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", onVisibility);
-      // The screen itself is going away (navigation): same rule. React's
-      // development-mode rehearsal remounts at once, so wait a tick to be sure.
-      shown.current = false;
-      setTimeout(() => {
-        if (!shown.current) controller.suspend();
-      }, 0);
-    };
-  }, [controller]);
-}
-
-/** Stop the screen dimming mid-pause; a sleeping phone would cut the microphone. */
-function useKeepAwake(active: boolean) {
-  useEffect(() => {
-    if (!active || !("wakeLock" in navigator)) return;
-    let lock: WakeLockSentinel | null = null;
-    let cancelled = false;
-    navigator.wakeLock
-      .request("screen")
-      .then((sentinel) => {
-        if (cancelled) void sentinel.release();
-        else lock = sentinel;
-      })
-      .catch(() => {
-        /* not allowed right now; carry on without it */
-      });
-    return () => {
-      cancelled = true;
-      void lock?.release().catch(() => {});
-    };
-  }, [active]);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages } from "lucide-react";
+import { ChevronDown, Languages } from "lucide-react";
 import { Fragment, useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { LANGUAGES, currentLanguage, fill, onLanguageChange, t, type Lang, type Vars } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
@@ -92,7 +92,8 @@ export function LanguageSelect({ compact, className }: { compact?: boolean; clas
       }}
       className={
         compact
-          ? "min-h-11 max-w-[9.5rem] cursor-pointer truncate rounded-lg border-0 bg-transparent py-2 pl-1 pr-7 font-medium text-ink-soft hover:text-ink"
+          ? // Lies invisibly over the words below, which can then be as short as the screen needs.
+            "absolute inset-0 w-full cursor-pointer appearance-none bg-ground text-ink opacity-0"
           : "min-h-13 w-full rounded-field border border-line-strong bg-ground px-4 py-3 pr-10 text-ink transition-colors hover:border-ink"
       }
     >
@@ -106,10 +107,23 @@ export function LanguageSelect({ compact, className }: { compact?: boolean; clas
 
   if (compact)
     return (
-      <span className={cx("inline-flex items-center gap-1 text-ink-soft", className)}>
-        <label htmlFor={id} className="flex items-center">
-          <Languages aria-hidden="true" className="size-[1.125rem]" />
-          <span className="sr-only">{t("Language")}</span>
+      <span
+        className={cx(
+          "relative inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-medium text-ink-soft hover:text-ink",
+          "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus",
+          className,
+        )}
+      >
+        <Languages aria-hidden="true" className="size-[1.125rem]" />
+        <span aria-hidden="true" className="sm:hidden">
+          {lang.toUpperCase()}
+        </span>
+        <span aria-hidden="true" className="max-sm:hidden">
+          {LANGUAGES.find((l) => l.id === lang)?.name}
+        </span>
+        <ChevronDown aria-hidden="true" className="size-4" />
+        <label htmlFor={id} className="sr-only">
+          {t("Language")}
         </label>
         {select}
       </span>

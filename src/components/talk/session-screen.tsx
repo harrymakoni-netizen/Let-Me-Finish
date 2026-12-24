@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Phone } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Mark } from "@/components/brand";
 import { ConsentCard } from "@/components/consent-card";
 import { rich } from "@/components/language";
@@ -13,24 +13,16 @@ import { Segmented, TextArea } from "@/components/ui/form";
 import { BackLink, Callout } from "@/components/ui/layout";
 import { TAKE_PART } from "@/lib/content/options";
 import { partnerNames, sceneWords, type Scenario } from "@/lib/content/scenarios";
-import {
-  beginSession,
-  prepareVoice,
-  resolveLaunch,
-  sessionRecord,
-  startOrResume,
-  type Launch,
-  type LiveSession,
-} from "@/lib/conversation/launch";
+import { prepareVoice, type Launch, type LiveSession } from "@/lib/conversation/launch";
 import { fetchStatus } from "@/lib/conversation/partner-client";
 import { useApp, useConsent, useData, useOnline, useTx } from "@/lib/hooks";
 import { count, currentLanguage, t } from "@/lib/i18n";
 import { browserRecognitionAvailable } from "@/lib/speech/recognizer";
-import { ring } from "@/lib/speech/ring";
 import { loadVoices, voicesFor } from "@/lib/speech/speaker";
-import type { ListenerManner, SelfRatings, TakePart } from "@/lib/types";
+import type { ListenerManner, RoleplaySession, SelfRatings, TakePart } from "@/lib/types";
 import { cx } from "@/lib/util";
 import { LiveConversation, turnRule } from "./live-conversation";
+import { useFreshStart, useLaunch, useLiveView, useSession } from "./use-session";
 
 interface Capabilities {
   /** The browser can turn speech into text. */
@@ -76,26 +68,7 @@ function useCapabilities(): Capabilities {
 }
 
 export function SessionScreen() {
-  const params = useSearchParams();
-  const data = useApp((s) => s.data);
-  const key = params.toString();
-  const launch = useMemo(
-    () =>
-      resolveLaunch(
-        {
-          scenario: params.get("scenario"),
-          scene: params.get("scene"),
-          journey: params.get("journey"),
-          resume: params.get("resume"),
-          daily: params.get("daily"),
-        },
-        data,
-      ),
-    // The launch is fixed for a visit: later saves to the store must not rebuild it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key],
-  );
-
+  const { key, launch, again } = useLaunch();
   if (!launch) {
     return (
       <div className="mx-auto w-full max-w-2xl gutter py-16 sm:py-28">
@@ -107,160 +80,68 @@ export function SessionScreen() {
       </div>
     );
   }
-  return <Session key={key} launch={launch} />;
+  return <Session key={key} launch={launch} onAgain={again} />;
 }
 
-type Stage = "ready" | "connecting" | "live" | "wrapup";
+type Begin = ReturnType<typeof useSession>["begin"];
 
-interface Choices {
-  mode: TakePart;
-  partner: "ai" | "scripted";
-  /** Leave the unfinished conversation where it is, and begin the scene again. */
-  fresh?: boolean;
-}
-
-function Session({ launch }: { launch: Launch }) {
+function Session({ launch, onAgain }: { launch: Launch; onAgain: () => void }) {
   const router = useRouter();
   const caps = useCapabilities();
-  const [stage, setStage] = useState<Stage>("ready");
-  const [session, setSession] = useState<LiveSession | null>(null);
-  const [recordedId, setRecordedId] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ turns: number; seconds: number } | null>(null);
-  const stopRing = useRef<(() => void) | null>(null);
-  const pickUp = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scenario = launch.scenario;
-  const isPhone = scenario.channel === "phone";
-
+  const { scenario } = launch;
   const backHref = launch.journeyId ? `/journeys/view?id=${launch.journeyId}` : launch.fromDaily ? "/home" : "/talk";
-
-  // Make sure nothing keeps running if this screen is torn down.
-  useEffect(() => {
-    return () => {
-      stopRing.current?.();
-      // Leaving while it rings must not start a conversation nobody can see.
-      if (pickUp.current) clearTimeout(pickUp.current);
-    };
-  }, []);
-
-  const begin = ({ fresh, ...choices }: Choices) => {
-    const plan = fresh ? { ...launch, restore: null } : launch;
-    // Another unfinished conversation is closed and recorded before a new one begins.
-    const state = useApp.getState();
-    const other = state.data.activeConversation;
-    if (other && other.sessionId !== plan.restore?.sessionId) {
-      const record = sessionRecord(other, state.data);
-      if (record) state.finishRoleplay(record);
-      else state.saveConversation(null);
-    }
-
-    const live = beginSession(plan, choices);
-    setSession(live);
-    const go = () => {
-      setStage("live");
-      startOrResume(live.controller, Boolean(plan.restore));
-    };
-    const sounds = useApp.getState().data.settings.voice.sounds;
-    if (isPhone && !plan.restore && scenario.whoStarts === "partner") {
-      setStage("connecting");
-      if (sounds) stopRing.current = ring(2400);
-      pickUp.current = setTimeout(go, sounds ? 2400 : 900);
-    } else if (isPhone && !plan.restore && scenario.whoStarts === "user") {
-      setStage("connecting");
-      if (sounds) stopRing.current = ring(12_000);
-    } else {
-      go();
-    }
-  };
-
-  const answer = () => {
-    stopRing.current?.();
-    if (!session) return;
-    setStage("live");
-    startOrResume(session.controller, false);
-  };
+  const { stage, session, record, begin, answer, finish } = useSession(launch, () => router.push(backHref));
 
   if (stage === "ready") {
     return <ReadyPanel launch={launch} caps={caps} backHref={backHref} onBegin={begin} />;
   }
 
-  if (stage === "connecting") {
-    const incoming = scenario.whoStarts === "user";
-    const who = partnerNames(scenario).mid;
-    return (
-      <div className="stage flex flex-1 flex-col items-center justify-center px-6 py-16 text-center short:py-4">
-        <h1 className="text-[min(2.625rem,13vw)] sm:text-6xl short:text-4xl" role="status">
-          {incoming ? t("Your phone is ringing") : t("Calling {name}", { name: who })}
-        </h1>
-        <p className="mt-5 max-w-sm text-lg text-ink-soft short:mt-2 short:max-w-none">
-          {incoming ? t("Answer when you’re ready. You’ll speak first.") : t("They’ll pick up in a moment and speak first.")}
-        </p>
-        {incoming ? (
-          <button
-            type="button"
-            onClick={answer}
-            className="mt-14 flex flex-col items-center gap-4 rounded-3xl p-2 font-display text-xl font-semibold short:mt-5 short:gap-2"
-          >
-            <span className="flex size-28 items-center justify-center rounded-full bg-voice text-on-voice short:size-20">
-              <Phone aria-hidden="true" className="size-10" />
-            </span>
-            {t("Answer")}
-          </button>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="mt-14 flex size-28 items-center justify-center rounded-full border-2 border-line-strong short:mt-5 short:size-20"
-          >
-            <Phone className="size-10" />
-          </span>
-        )}
-        <ButtonLink href={backHref} variant="quiet" className="mt-6 short:mt-2">
-          {incoming ? t("Not now") : t("Hang up")}
-        </ButtonLink>
-      </div>
-    );
-  }
+  if (stage === "connecting") return <Ringing scenario={scenario} backHref={backHref} onAnswer={answer} />;
 
   if (stage === "live" && session) {
-    return (
-      <LiveStage
-        session={session}
-        scenario={scenario}
-        journeyId={launch.journeyId}
-        onEnded={(turns, seconds) => {
-          // Record the conversation the moment it ends, so closing the tab loses nothing.
-          session.stopSaving();
-          const state = useApp.getState();
-          const record = sessionRecord(session.controller.snapshot(), state.data);
-          if (record) {
-            state.finishRoleplay(record);
-            setRecordedId(record.id);
-            setSummary({ turns, seconds });
-            setStage("wrapup");
-          } else {
-            state.saveConversation(null);
-            router.push(backHref);
-          }
-          session.controller.dispose();
-        }}
-      />
-    );
+    return <LiveStage session={session} scenario={scenario} journeyId={launch.journeyId} onEnded={finish} />;
   }
 
   return (
-    <WrapUp
-      scenario={scenario}
-      recordedId={recordedId}
-      summary={summary}
-      doneHref={backHref}
-      againHref={
-        launch.journeyId
-          ? `/talk/session?journey=${launch.journeyId}`
-          : launch.custom
-            ? "/talk"
-            : `/talk/session?scenario=${scenario.id}`
-      }
-      fromDaily={Boolean(launch.fromDaily)}
-    />
+    <WrapUp scenario={scenario} record={record} doneHref={backHref} onAgain={onAgain} fromDaily={Boolean(launch.fromDaily)} />
+  );
+}
+
+/** A phone call before anyone has picked up: theirs to make, or theirs to answer. */
+export function Ringing({ scenario, backHref, onAnswer }: { scenario: Scenario; backHref: string; onAnswer: () => void }) {
+  const incoming = scenario.whoStarts === "user";
+  const who = partnerNames(scenario).mid;
+  return (
+    <div className="stage flex flex-1 flex-col items-center justify-center px-6 py-16 text-center short:py-4">
+      <h1 className="text-[min(2.625rem,13vw)] sm:text-6xl short:text-4xl" role="status">
+        {incoming ? t("Your phone is ringing") : t("Calling {name}", { name: who })}
+      </h1>
+      <p className="mt-5 max-w-sm text-lg text-ink-soft short:mt-2 short:max-w-none">
+        {incoming ? t("Answer when you’re ready. You’ll speak first.") : t("They’ll pick up in a moment and speak first.")}
+      </p>
+      {incoming ? (
+        <button
+          type="button"
+          onClick={onAnswer}
+          className="mt-14 flex flex-col items-center gap-4 rounded-3xl p-2 font-display text-xl font-semibold short:mt-5 short:gap-2"
+        >
+          <span className="flex size-28 items-center justify-center rounded-full bg-voice text-on-voice short:size-20">
+            <Phone aria-hidden="true" className="size-10" />
+          </span>
+          {t("Answer")}
+        </button>
+      ) : (
+        <span
+          aria-hidden="true"
+          className="mt-14 flex size-28 items-center justify-center rounded-full border-2 border-line-strong short:mt-5 short:size-20"
+        >
+          <Phone className="size-10" />
+        </span>
+      )}
+      <ButtonLink href={backHref} variant="quiet" className="mt-6 short:mt-2">
+        {incoming ? t("Not now") : t("Hang up")}
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -273,32 +154,11 @@ function LiveStage({
   session: LiveSession;
   scenario: Scenario;
   journeyId?: string;
-  onEnded: (turns: number, seconds: number) => void;
+  onEnded: () => void;
 }) {
   const { controller } = session;
-  const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
-  const ended = view.machine.phase === "ended";
-  const handled = useRef(false);
-
-  useEffect(() => {
-    if (!ended || handled.current) return;
-    handled.current = true;
-    const turns = view.machine.messages.filter((m) => m.role === "user").length;
-    const seconds = (Date.now() - new Date(view.startedAt).getTime()) / 1000;
-    onEnded(turns, seconds);
-  }, [ended, onEnded, view.machine.messages, view.startedAt]);
-
-  // Leaving the page mid-conversation: save what there is, at once.
-  useEffect(() => {
-    const save = () => session.saveNow();
-    window.addEventListener("pagehide", save);
-    return () => {
-      window.removeEventListener("pagehide", save);
-      save();
-    };
-  }, [session]);
-
-  if (ended) return null;
+  const view = useLiveView(session, onEnded);
+  if (view.machine.phase === "ended") return null;
   return (
     <LiveConversation
       controller={controller}
@@ -319,7 +179,7 @@ function ReadyPanel({
   launch: Launch;
   caps: Capabilities;
   backHref: string;
-  onBegin: (choices: Choices) => void;
+  onBegin: Begin;
 }) {
   const words = sceneWords(launch.scenario, useTx());
   const scenario = launch.scenario;
@@ -425,7 +285,9 @@ function ReadyPanel({
         {wanted === "voice" && !canListen ? (
           <Callout>
             <p>
-              {t("This browser can’t turn speech into text. You can still say it aloud, or type. Chrome, Edge and Safari can listen.")}
+              {t(
+                "This browser can’t turn speech into text. You can still say it aloud, or type. Chrome, Edge and Safari can listen.",
+              )}
             </p>
           </Callout>
         ) : null}
@@ -475,7 +337,9 @@ function ReadyPanel({
                     : scriptedOnly
                       ? t("You’ve chosen to keep conversations on this device, so this scene follows a script.")
                       : mode === "aloud"
-                        ? t("This scene follows a script. The AI partner answers what you say, so it needs the microphone or typing.")
+                        ? t(
+                            "This scene follows a script. The AI partner answers what you say, so it needs the microphone or typing.",
+                          )
                         : t("This scene will follow a script unless you switch on the AI partner below.")}
           </p>
           {adult && aiReachable && !scriptedOnly && mode !== "aloud" ? (
@@ -532,17 +396,15 @@ function sceneNote(scenario: Scenario): string {
 
 function WrapUp({
   scenario,
-  recordedId,
-  summary,
+  record,
   doneHref,
-  againHref,
+  onAgain,
   fromDaily,
 }: {
   scenario: Scenario;
-  recordedId: string | null;
-  summary: { turns: number; seconds: number } | null;
+  record: RoleplaySession | null;
   doneHref: string;
-  againHref: string;
+  onAgain: () => void;
   fromDaily: boolean;
 }) {
   const { title } = sceneWords(scenario, useTx());
@@ -560,37 +422,33 @@ function WrapUp({
   }, [fromDaily, setDailyStep]);
 
   // The conversation was scrolled to its end; this is a new screen, so start at its top.
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
-    headingRef.current?.focus({ preventScroll: true });
-  }, []);
+  const heading = useFreshStart();
 
-  const finish = (href: string) => {
-    if (recordedId && (Object.keys(ratings).length > 0 || note.trim())) rateRoleplay(recordedId, ratings, note);
-    router.push(href);
+  const finish = (next: () => void) => {
+    if (record && (Object.keys(ratings).length > 0 || note.trim())) rateRoleplay(record.id, ratings, note);
+    next();
   };
-  const minutes = summary ? Math.max(1, Math.round(summary.seconds / 60)) : 0;
+  const minutes = record ? Math.max(1, Math.round((Date.parse(record.endedAt) - Date.parse(record.startedAt)) / 60_000)) : 0;
 
   return (
     <div className="flex-1">
       <div className="stage gutter py-14 sm:py-24">
         <div className="mx-auto max-w-4xl">
-          <h1 ref={headingRef} tabIndex={-1} className="text-[min(3rem,14vw)] outline-none sm:text-7xl lg:text-8xl">
+          <h1 ref={heading} tabIndex={-1} className="text-[min(3rem,14vw)] outline-none sm:text-7xl lg:text-8xl">
             {t("You saw it through")}
           </h1>
-          {summary ? (
+          {record ? (
             <>
               {/* One fermata for every turn they took. */}
               <div aria-hidden="true" className="mt-10 flex flex-wrap gap-x-4 gap-y-5">
-                {Array.from({ length: Math.min(summary.turns, 60) }, (_, i) => (
+                {Array.from({ length: Math.min(record.userTurns, 60) }, (_, i) => (
                   <Mark key={i} className="w-14" />
                 ))}
               </div>
               <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft sm:text-xl sm:leading-relaxed">
                 {title}.{" "}
                 {t("You took {turns} in about {minutes}, at your own pace.", {
-                  turns: count(summary.turns, "{n} turn", "{n} turns"),
+                  turns: count(record.userTurns, "{n} turn", "{n} turns"),
                   minutes: count(minutes, "{n} minute", "{n} minutes"),
                 })}
               </p>
@@ -621,18 +479,22 @@ function WrapUp({
             </div>
           </section>
           <div className="mt-10 flex flex-wrap gap-2">
-            <Button size="lg" onClick={() => finish(doneHref)}>
+            <Button size="lg" onClick={() => finish(() => router.push(doneHref))}>
               {t("Done")}
             </Button>
-            <Button size="lg" variant="secondary" onClick={() => finish(againHref)}>
+            <Button size="lg" variant="secondary" onClick={() => finish(onAgain)}>
               {t("Have another go")}
             </Button>
           </div>
           <p className="mt-6 text-[0.9375rem] text-ink-soft">
             {keepsText
               ? days === 0
-                ? t("The words of this conversation are saved on this device until you delete them. You’ll find them in Progress.")
-                : t("The words of this conversation are saved on this device for {n} days. You’ll find them in Progress.", { n: days })
+                ? t(
+                    "The words of this conversation are saved on this device until you delete them. You’ll find them in Progress.",
+                  )
+                : t("The words of this conversation are saved on this device for {n} days. You’ll find them in Progress.", {
+                    n: days,
+                  })
               : t("The words of this conversation have not been kept.")}
           </p>
         </div>

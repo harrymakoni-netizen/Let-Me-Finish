@@ -68,6 +68,41 @@ describe("coming back to a scene", () => {
   });
 });
 
+describe("what a child can open", () => {
+  const scene = {
+    id: "a",
+    createdAt: at,
+    title: "Rent",
+    partner: "my landlord",
+    setting: "",
+    aim: "",
+    channel: "in_person",
+    whoStarts: "partner",
+  } as const;
+  const journey = {
+    id: "j",
+    title: "Ring the landlord",
+    scenarioId: "phone-appointment",
+    stage: "rehearse",
+    createdAt: at,
+    updatedAt: at,
+    plan: { message: "", why: "", prediction: "", supports: [] },
+    rehearsalIds: [],
+  } as const;
+  const data = (ageGroup: "child" | "adult"): AppData => {
+    const d = withActive(null, { scenes: [scene], journeys: [journey as unknown as AppData["journeys"][number]] });
+    return { ...d, profile: { ...d.profile, ageGroup } };
+  };
+
+  it("is a child’s own scenes, and nothing a grown-up wrote or planned", () => {
+    expect(resolveLaunch({ scenario: "playground-hello" }, data("child"))?.scenario.id).toBe("playground-hello");
+    for (const params of [{ scene: "a" }, { journey: "j" }, { scenario: "coffee-order" }]) {
+      expect(resolveLaunch(params, data("child"))).toBeNull();
+      expect(resolveLaunch(params, data("adult"))).not.toBeNull();
+    }
+  });
+});
+
 describe("the record of a conversation", () => {
   it("goes under the name of the scene, or the name the person gave it", () => {
     expect(sessionRecord(partWay(), initialData())?.title).toBe("Ordering a coffee");

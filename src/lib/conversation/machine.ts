@@ -77,7 +77,7 @@ export interface MachineState {
   /** After "I'm finished": waiting for the final words, or for the person to check them. */
   ready: null | { awaitingTranscript: boolean; empty: boolean };
   error: MachineError | null;
-  /** The partner has said its goodbye; the person can carry on or finish. */
+  /** The last thing the partner said was a goodbye. The person can carry on or finish. */
   sceneClosed: boolean;
   /** Open the person's turn as soon as the current reply has arrived. */
   openAfterReply: boolean;
@@ -209,7 +209,8 @@ function openTurn(state: MachineState, config: MachineConfig, via: TakePart = co
 /** What happens once the partner's reply is fully delivered. */
 function afterReply(state: MachineState, config: MachineConfig): Transition {
   const base: MachineState = { ...state, reply: null, openAfterReply: false };
-  const shouldOpen = state.openAfterReply || config.mode !== "voice" || config.autoListen;
+  // After the partner's goodbye there may be nothing left to say. That is theirs to decide.
+  const shouldOpen = !state.sceneClosed && (state.openAfterReply || config.mode !== "voice" || config.autoListen);
   if (shouldOpen && !state.paused) return openTurn(base, config);
   return { state: { ...base, phase: "idle" }, effects: [{ type: "persist" }] };
 }
@@ -321,7 +322,12 @@ export function transition(state: MachineState, event: MachineEvent, config: Mac
       if (state.phase === "idle") return openTurn(state, config, event.via);
       if (state.phase === "ai_responding" && state.reply) {
         // The person takes control: the partner stops talking at once.
-        if (state.reply.complete) return openTurn(state, config, event.via);
+        if (state.reply.complete) {
+          if (!state.sceneClosed) return openTurn(state, config, event.via);
+          // Cutting the goodbye short doesn't mean there is more to say.
+          const over = afterReply(state, config);
+          return { state: over.state, effects: [{ type: "tts.cancel" }, ...over.effects] };
+        }
         return {
           state: { ...state, reply: { ...state.reply, muted: true }, openAfterReply: true },
           effects: [{ type: "tts.cancel" }],
@@ -497,7 +503,7 @@ export function transition(state: MachineState, event: MachineEvent, config: Mac
       const withMessage: MachineState = {
         ...state,
         messages: [...state.messages, partnerMessage(reply)],
-        sceneClosed: state.sceneClosed || reply.closing,
+        sceneClosed: reply.closing,
         error: null,
       };
       const spoken = speakNew(reply, config, state.paused);

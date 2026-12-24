@@ -71,7 +71,7 @@ export function SettingsScreen() {
   );
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-card bg-surface p-5 sm:p-8">
       <h2 id={`${id}-title`} className="mb-5 text-2xl">
@@ -101,7 +101,7 @@ function You() {
   );
 }
 
-function Display() {
+export function Display() {
   const settings = useData((d) => d.settings);
   const update = useApp((s) => s.updateSettings);
   return (
@@ -199,7 +199,8 @@ function useSample() {
   };
 }
 
-function Voices() {
+/** `children` are any more switches that belong with the voices. */
+export function Voices({ children }: { children?: ReactNode }) {
   const voice = useData((d) => d.settings.voice);
   const update = useApp((s) => s.updateVoice);
   const usesAi = useConsent("ai");
@@ -233,6 +234,7 @@ function Voices() {
             onChange={(natural) => update({ natural })}
           />
         ) : null}
+        {children}
       </div>
       {voice.speakReplies ? (
         <div className="mt-4 space-y-6 rounded-field bg-ground p-5">
@@ -413,7 +415,7 @@ function Privacy() {
   );
 }
 
-function YourData() {
+export function YourData() {
   const data = useData((d) => d);
   const logAudit = useApp((s) => s.logAudit);
   const importData = useApp((s) => s.importData);

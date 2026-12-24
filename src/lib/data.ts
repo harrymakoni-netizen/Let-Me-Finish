@@ -322,11 +322,14 @@ function cleanConversation(v: unknown): ConversationSnapshot | null {
   };
 }
 
+const FELT = ["good", "okay", "hard"] as const;
+
 function cleanRoleplay(r: RoleplaySession): RoleplaySession {
-  const { transcript, ratings, ...rest } = r;
+  const { transcript, ratings, felt, ...rest } = r;
   return {
     ...rest,
     userTurns: number(r.userTurns, 0, 10_000, 0),
+    ...(felt && FELT.includes(felt) ? { felt } : {}),
     ...(ratings ? { ratings: cleanRatings(ratings) } : {}),
     ...(Array.isArray(transcript) ? { transcript: cleanMessages(transcript) } : {}),
   };

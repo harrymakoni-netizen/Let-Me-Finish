@@ -4,7 +4,7 @@ import { person, saved, seed } from "./seed";
 /** Someone who practises out loud, in a browser whose speech recogniser is played by the test. */
 async function speaking(page: Page) {
   const base = person();
-  const voice = { id: "v", purpose: "voice", version: "2026-11-09", grantedAt: new Date().toISOString() };
+  const voice = { id: "v", purpose: "voice", version: "2026-12-24", grantedAt: new Date().toISOString() };
   await seed(page, { ...base, profile: { ...base.profile, mode: "voice" }, consents: [...base.consents, voice] });
   await page.addInitScript(() => {
     class Recogniser {

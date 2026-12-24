@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { hasArt } from "@/components/scene-art";
 import { speak } from "../i18n";
+import { KIDS_PLACES, KIDS_TALKS, STORIES } from "./kids";
 import { ALL_SCENARIOS, SCENARIOS, getScenario, namesFrom, partnerNames, scenariosFor, suits } from "./scenarios";
 
 afterEach(() => speak("en", null));
@@ -49,6 +51,19 @@ describe("what a partner is called", () => {
     expect(namesFrom("Mein Chef").start).toBe("Dein Chef");
     speak("it", {});
     expect(namesFrom("L’impiegata allo sportello").mid).toBe("l’impiegata allo sportello");
+  });
+});
+
+describe("pictures", () => {
+  it("has one for every scene and every page of every story", () => {
+    for (const s of ALL_SCENARIOS) expect(hasArt(s.id), s.id).toBe(true);
+    for (const story of STORIES) for (const page of story.pages) expect(hasArt(page.art), page.art).toBe(true);
+  });
+});
+
+describe("where children find their talks", () => {
+  it("puts every talk in exactly one place", () => {
+    expect(KIDS_PLACES.flatMap((p) => p.talks).sort()).toEqual(KIDS_TALKS.map((s) => s.id).sort());
   });
 });
 

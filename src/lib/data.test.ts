@@ -75,4 +75,14 @@ describe("export and import", () => {
     expect(d.activeConversation).toBeNull();
     expect(d.roleplays).toEqual([]);
   });
+  it("keeps how a child said it felt, and only the answers there are", () => {
+    const talk = { scenarioId: "ice-cream", title: "Buying an ice cream", mode: "aloud", startedAt: ago(1), endedAt: ago(1), userTurns: 3 };
+    const d = normalise({
+      roleplays: [
+        { ...talk, id: "a", felt: "hard" },
+        { ...talk, id: "b", felt: "terrific" },
+      ],
+    });
+    expect(d.roleplays.map((r) => r.felt)).toEqual(["hard", undefined]);
+  });
 });

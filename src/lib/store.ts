@@ -17,6 +17,7 @@ import type {
   DailySession,
   DailyStepId,
   FeedbackReport,
+  Felt,
   Goal,
   ID,
   Journey,
@@ -121,6 +122,7 @@ export interface AppStore {
   saveConversation: (snapshot: ConversationSnapshot | null) => void;
   finishRoleplay: (session: RoleplaySession) => void;
   rateRoleplay: (id: ID, ratings: SelfRatings, note?: string) => void;
+  setFelt: (id: ID, felt: Felt) => void;
   deleteRoleplay: (id: ID) => void;
   deleteTranscripts: () => void;
   saveScene: (scene: CustomScenario, id?: ID) => ID;
@@ -314,6 +316,8 @@ export const useApp = create<AppStore>()(
               r.id === id ? { ...r, ratings, note: note ? tidy(note, 1000) : r.note } : r,
             ),
           })),
+        setFelt: (id, felt) =>
+          mutate((d) => ({ ...d, roleplays: d.roleplays.map((r) => (r.id === id ? { ...r, felt } : r)) })),
         deleteRoleplay: (id) =>
           mutate((d) => ({
             ...d,

@@ -32,7 +32,7 @@ export const COMMON_LINES = {
 } as const;
 
 export const CLINICAL_REPLY =
-  "Stepping out of the scene for a moment: I’m a scripted practice partner, so I can’t assess or advise on speech. A qualified {therapist} can, and the Library here has general information. Shall we carry on?";
+  "Stepping out of the scene for a moment: I’m a scripted practice partner, so I can’t assess or advise on speech. A qualified {therapist} can, and the lessons here have general information. Shall we carry on?";
 
 /**
  * Which line of the script the conversation has reached. Lines spoken by the
