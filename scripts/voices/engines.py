@@ -26,12 +26,15 @@ class Kokoro:
     """Kokoro-82M: English, Spanish, French, Italian and Portuguese. Reads phonemes."""
 
     rate = 24000
+    LENGTHS = "/encoder/Clip_output_0"
 
     def __init__(self):
         # As published it takes one speed for the whole line. This lets each sound have its own.
         model = onnx.load(str(MODELS / "kokoro/model.onnx"))
         pace = next(i for i in model.graph.input if i.name == "speed")
         pace.type.tensor_type.shape.dim[0].dim_param = "sounds"
+        # It also works out how long each sound lasts, in fortieths of a second, and keeps that to itself.
+        model.graph.output.append(onnx.helper.make_tensor_value_info(self.LENGTHS, onnx.TensorProto.FLOAT, None))
         self.model = session(model.SerializeToString())
         tokens = json.loads((MODELS / "kokoro/tokenizer.json").read_text("utf8"))
         self.vocab = tokens.get("model", tokens).get("vocab", tokens)
@@ -50,18 +53,43 @@ class Kokoro:
         unknown = {c for c in phonemes if c not in self.vocab}
         if unknown - {"\u200d", "-", "¿", "¡"}:
             print(f"  no sound for {unknown} in {phonemes}")
-        ids = [self.vocab[c] for c in phonemes if c in self.vocab]
+        said = [c for c in phonemes if c in self.vocab]
+        ids = [self.vocab[c] for c in said]
         assert 0 < len(ids) <= 500, f"{len(ids)} phonemes is too many to say in one go"
         # Only the words are slowed. Given a longer silence before or after them, it fills it: a grunt, or an extra "s".
-        said = [c for c in phonemes if c in self.vocab]
         stops = len(said) - len("".join(said).rstrip(".!?…"))
         tokens, style, pace = (i.name for i in self.model.get_inputs())
         feed = {
             tokens: np.array([[0, *ids, 0]], dtype=np.int64),
             style: self.style(voice)[min(max(len(ids) + lean, 0), 509)].astype(np.float32),
-            pace: np.array([1, *[speed] * (len(ids) - stops), *[1.5] * stops, 1], dtype=np.float32),
+            pace: np.array([1, *[speed] * (len(ids) - stops), *[6] * stops, 1], dtype=np.float32),
         }
-        return self.model.run(None, feed)[0].squeeze()
+        wave, lengths = (out.squeeze() for out in self.model.run(None, feed))
+        ends = np.cumsum(lengths).astype(int) * (self.rate // 40)
+        return self.breathe(wave, [(ends[i], ends[i + 2]) for i, c in enumerate(said[:-2]) if c in ".!?…" and said[i + 1] == " "])
+
+    def breathe(self, wave: np.ndarray, places: list, pause: float = 0.36) -> np.ndarray:
+        """A pause between sentences: left alone it often runs one straight into the next. `places` is where each full stop is."""
+        step, fade = self.rate // 100, self.rate // 50
+        loud = np.sqrt(np.mean(wave[: len(wave) // step * step].reshape(-1, step) ** 2, axis=1))
+        quiet = loud < loud.max() / 100
+        for start, end in reversed(places):
+            first, last = max(0, start // step - 5), min(len(loud), end // step + 5)
+            # In the middle of the longest silence there, or at the quietest moment if there is none.
+            longest, run, middle = 0, 0, first + int(loud[first:last].argmin())
+            for i in range(first, last):
+                run = run + 1 if quiet[i] else 0
+                if run > longest:
+                    longest, middle = run, i - run // 2
+            missing = int((pause - longest / 100) * self.rate)
+            if missing <= 0:
+                continue
+            cut = middle * step + step // 2
+            before, after = wave[:cut].copy(), wave[cut:].copy()
+            before[-fade:] *= np.linspace(1, 0, len(before[-fade:]))
+            after[:fade] *= np.linspace(0, 1, len(after[:fade]))
+            wave = np.concatenate([before, np.zeros(missing, dtype=wave.dtype), after])
+        return wave
 
 
 class Supertonic:

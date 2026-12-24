@@ -29,8 +29,8 @@ CAST = json.loads((Path(__file__).parent / "cast.json").read_text("utf8"))
 # What the phonemiser calls each accent. English arrives with its phonemes already worked out.
 ESPEAK = {"es-ES": "es", "es-419": "es-419", "fr-FR": "fr-fr", "pt-BR": "pt-br", "it-IT": "it"}
 # Kokoro says a line the same way every time, so another take is a little faster or slower, or in a neighbouring manner.
-KOKORO_TAKES = ((1, 0), (1, 8), (0.94, 0), (1, 20), (1.05, 4), (0.9, 14), (0.97, 35), (1.04, -6))
-SUPERTONIC_TAKES = 7
+KOKORO_TAKES = ((1, 0), (1.06, 0), (1, 8), (1.12, 0), (0.94, 0), (1, 20), (0.97, 35), (1.04, -6))
+SUPERTONIC_TAKES = 14
 LONGEST, PAUSE = 190, 0.34
 
 
