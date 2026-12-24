@@ -83,6 +83,8 @@ export interface SceneOptions {
   replyLength: "short" | "medium";
   term: Term;
   language: Lang;
+  /** What this character is called in that language, which is the name on the person's screen. */
+  name?: string;
 }
 
 export function sceneNotes(scenario: Scenario, custom: CustomScenario | undefined, options: SceneOptions): string {
@@ -101,6 +103,11 @@ export function sceneNotes(scenario: Scenario, custom: CustomScenario | undefine
     );
   } else {
     lines.push(`Setting: ${scenario.setting}`, `Your character: ${scenario.partner}.`, scenario.brief ?? "");
+    if (options.name && options.name !== scenario.name) {
+      lines.push(
+        `In this conversation your character is called ${options.name}, not ${scenario.name}. Any other names, places and prices should be ones that are usual for the language you are speaking.`,
+      );
+    }
   }
   lines.push(
     languageNote(language),

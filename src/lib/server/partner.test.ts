@@ -4,7 +4,7 @@ import { sceneNotes } from "../conversation/prompt";
 import { LANG_IDS } from "../i18n";
 import { getScenario } from "../content/scenarios";
 import { FixedWindowLimiter, RecentKeys } from "./limits";
-import { ReplyAssembler, capabilitiesFor, cleanPrefix, parseTurnRequest, partnerConfig } from "./partner";
+import { ReplyAssembler, capabilitiesFor, characterName, cleanPrefix, parseTurnRequest, partnerConfig } from "./partner";
 
 describe("ReplyAssembler", () => {
   it("releases a reply one whole sentence at a time as it streams in", () => {
@@ -151,6 +151,16 @@ describe("sceneNotes", () => {
     expect(notes).toContain("Language: Italian.");
     expect(notes).toContain('"balbuzie"');
     expect(notes).toContain(`"${ASIDES.it}"`);
+  });
+
+  it("gives the character the name the person sees in their language", async () => {
+    const scene = getScenario("incoming-call")!;
+    const name = await characterName(scene, "de");
+    expect(name).toBe("Tim");
+    expect(sceneNotes(scene, undefined, { ...options, language: "de", name })).toContain("is called Tim, not Jamie");
+    expect(await characterName(scene, "en")).toBe("Jamie");
+    expect(sceneNotes(scene, undefined, { ...options, name: "Jamie" })).not.toContain("is called");
+    expect(await characterName(getScenario("presentation-qa")!, "de")).toBeUndefined();
   });
 
   it("fences off a scene written by the person so it cannot act as instructions", () => {

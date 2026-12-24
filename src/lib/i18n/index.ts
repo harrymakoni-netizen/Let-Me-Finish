@@ -53,6 +53,11 @@ const load: Record<Exclude<Lang, "en">, () => Promise<{ default: Dictionary }>> 
   de: () => import("./de.json"),
 };
 
+/** A language's words, for the server, which never switches language itself. English needs none. */
+export async function dictionary(id: Lang): Promise<Dictionary | null> {
+  return id === "en" ? null : (await load[id]()).default;
+}
+
 let latest = 0;
 
 /**
@@ -62,13 +67,11 @@ let latest = 0;
 export async function setLanguage(next: Lang): Promise<boolean> {
   const request = ++latest;
   if (next === lang) return true;
-  let found: Dictionary | null = null;
-  if (next !== "en") {
-    try {
-      found = (await load[next]()).default;
-    } catch {
-      return false;
-    }
+  let found: Dictionary | null;
+  try {
+    found = await dictionary(next);
+  } catch {
+    return false;
   }
   // Someone trying several in a row gets the last one they asked for.
   if (request !== latest) return true;

@@ -1167,10 +1167,10 @@
  "Hello, and welcome. I only reply when you press “I’m finished”, so there’s no rush at all. Here’s an easy one to start: what’s something you enjoy doing?": "Hola, te doy la bienvenida. Solo respondo cuando pulsas “He terminado”, así que no hay ninguna prisa. Empecemos con una fácil: ¿qué te gusta hacer?",
  "That sounds good. What do you like most about it?": "Suena bien. ¿Qué es lo que más te gusta de eso?",
  "Thanks for telling me. That’s how every conversation here works: your words, at your pace.": "Gracias por contármelo. Así funciona aquí cada conversación: tus palabras, a tu ritmo.",
- "Hello. What can I do for you?": "Hola. ¿Qué puedo hacer por ti?",
- "Okay. Tell me a bit more about that.": "De acuerdo. Cuéntame un poco más.",
- "I see. What would you like to happen next?": "Entiendo. ¿Qué te gustaría que pasara ahora?",
- "That sounds fine to me. Is there anything else you wanted to say?": "Me parece bien. ¿Hay algo más que quisieras decir?",
+ "Hello. What can I do for you?": "Hola. ¿De qué se trata?",
+ "Okay. Tell me a bit more about that.": "De acuerdo. Me gustaría saber un poco más.",
+ "I see. What would you like to happen next?": "Entiendo. ¿Y cuál sería el siguiente paso?",
+ "That sounds fine to me. Is there anything else you wanted to say?": "Me parece bien. ¿Hay algo más?",
  "Alright, thank you. That’s everything from me.": "Muy bien, gracias. Por mi parte, eso es todo.",
  "What is {stammering}?": "¿Qué es la tartamudez?",
  "Hello, I’m Dot! Everybody talks in their own way. Some people {stammer}. That means their words get stuck sometimes.": "¡Hola, soy Puntito! Cada persona habla a su manera. Algunas personas tartamudean. Eso quiere decir que a veces se les atascan las palabras.",
@@ -1391,11 +1391,11 @@
  "When you’re ready, not before.": "Cuando quieras, no antes.",
  "Of course.": "Claro.",
  "No problem at all.": "No hay ningún problema.",
- "Is there anything else you’d like to say?": "¿Hay algo más que quieras decir?",
+ "Is there anything else you’d like to say?": "¿Hay algo más que añadir?",
  "Okay.": "De acuerdo.",
  "Alright.": "Muy bien.",
  "Stepping out of the scene for a moment: I’m a scripted practice partner, so I can’t assess or advise on speech. A qualified {therapist} can, and the lessons here have general information. Shall we carry on?": "Salgo un momento de la escena: soy un personaje de práctica que sigue un guion, así que no puedo evaluar tu habla ni darte consejos sobre ella. Un logopeda cualificado, o fonoaudiólogo, sí puede, y las lecciones de aquí tienen información general. ¿Seguimos?",
  "Stepping out of the scene for a moment: thank you for telling me. What you’re feeling matters. I’m a practice partner inside an app, so I can’t help the way a person can, and nobody is monitoring this conversation. If you might act on these thoughts, or you’re in danger, please contact your local emergency number now. You deserve real support: a crisis line or someone you trust can listen today, and the Support page has numbers for where you live. We can carry on practising whenever you want, or stop here.": "Salgo un momento de la escena: gracias por contármelo. Lo que sientes importa. Soy un personaje de práctica dentro de una aplicación, así que no puedo ayudarte como lo haría una persona, y nadie está supervisando esta conversación. Si crees que podrías hacerte daño, o estás en peligro, llama ahora al número de emergencias de tu zona. Mereces apoyo de verdad: una línea de ayuda o alguien de confianza puede escucharte hoy, y en la página Apoyo están los teléfonos del lugar donde vives. Podemos seguir practicando cuando quieras, o parar aquí.",
  "Stepping out of the scene for a moment: I can’t respond to that here. We can carry on with the practice whenever you like.": "Salgo un momento de la escena: aquí no puedo responder a eso. Podemos seguir con la práctica cuando quieras.",
- "Okay, go on.": "Bien, sigue."
+ "Okay, go on.": "Bien, sigo escuchando."
 }

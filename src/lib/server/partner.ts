@@ -1,6 +1,6 @@
 import { ALL_SCENARIOS, CUSTOM_SCENARIO_ID, scenarioFromCustom, type Scenario } from "../content/scenarios";
 import { isAside } from "../conversation/aside";
-import { LANG_IDS, type Lang } from "../i18n";
+import { LANG_IDS, dictionary, type Lang } from "../i18n";
 import { speakable } from "../speech/sentences";
 import { brokenRule, type ContractRule } from "../safety/screen";
 import type { CustomScenario, ListenerManner, Term } from "../types";
@@ -97,6 +97,12 @@ export function parseTurnRequest(body: unknown): TurnRequest | { error: string }
     language: oneOf(body.language, LANG_IDS, "en"),
     messages,
   };
+}
+
+/** The name the person sees for this character, so the AI partner goes by the same one. */
+export async function characterName(scenario: Scenario, language: Lang): Promise<string | undefined> {
+  if (!scenario.name) return undefined;
+  return (await dictionary(language))?.[scenario.name] ?? scenario.name;
 }
 
 // --- Models ------------------------------------------------------------------
