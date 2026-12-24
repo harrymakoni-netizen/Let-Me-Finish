@@ -101,8 +101,22 @@ export function child(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** Recordings are played eight times as fast, so that tests needn't sit through them. */
+export async function hurry(page: Page) {
+  await page.addInitScript(() => {
+    const rate = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "playbackRate")!;
+    Object.defineProperty(HTMLMediaElement.prototype, "playbackRate", {
+      get: rate.get,
+      set(value: number) {
+        rate.set!.call(this, value * 8);
+      },
+    });
+  });
+}
+
 /** Puts data in the browser before the first page loads, and leaves later saves alone. */
 export async function seed(page: Page, data: Record<string, unknown>) {
+  await hurry(page);
   await page.addInitScript(
     ([key, value]) => {
       if (sessionStorage.getItem("seeded")) return;
