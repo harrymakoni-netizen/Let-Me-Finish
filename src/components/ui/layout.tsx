@@ -241,7 +241,7 @@ export function Track({ stages, current, className }: { stages: readonly string[
                 )}
               >
                 {stage}
-                <span className="sr-only">{state === "past" ? t(" (behind you)") : state === "here" ? t(" (you are here)") : ""}</span>
+                <span className="sr-only">{state === "past" ? ` ${t("(behind you)")}` : state === "here" ? ` ${t("(you are here)")}` : ""}</span>
               </span>
             </li>
           );

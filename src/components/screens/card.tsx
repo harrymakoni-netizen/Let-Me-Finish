@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useApp, useData, useTx } from "@/lib/hooks";
-import { t } from "@/lib/i18n";
+import { msg, t } from "@/lib/i18n";
 import { Button } from "../ui/button";
 import { TextArea } from "../ui/form";
 import { BackLink } from "../ui/layout";
 
-const DEFAULT_CARD = "I {stammer}, so I may take a moment. Please bear with me.";
+const DEFAULT_CARD = msg("I {stammer}, so I may take a moment. Please bear with me.");
 
 /** A full-screen card in the person's own words, to hold up to someone. */
 export function CardScreen() {

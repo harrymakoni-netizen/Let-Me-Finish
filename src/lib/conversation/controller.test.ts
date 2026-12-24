@@ -143,7 +143,7 @@ describe("a spoken conversation, end to end", () => {
     expect(t.state().messages.at(-1)).toMatchObject({ role: "user", text: "a flat white please" });
 
     await vi.advanceTimersByTimeAsync(20);
-    expect(t.speaker.spoken.slice(1)).toEqual(["Sure. What size would you like — small, medium or large?"]);
+    expect(t.speaker.spoken.slice(1)).toEqual(["Sure. What size would you like? Small, medium or large?"]);
     t.speaker.finish();
     expect(t.phase()).toBe("user_turn_open");
     expect(t.mic().listening).toBe(true);
@@ -303,7 +303,7 @@ describe("the partner", () => {
     const view = t.controller.getView();
     expect(view.partner).toBe("scripted");
     expect(view.notice).toMatch(/offline/);
-    expect(view.machine.messages.at(-1)).toMatchObject({ role: "partner", text: "Sure. What size would you like — small, medium or large?" });
+    expect(view.machine.messages.at(-1)).toMatchObject({ role: "partner", text: "Sure. What size would you like? Small, medium or large?" });
     expect(view.machine.error).toBeNull();
   });
 

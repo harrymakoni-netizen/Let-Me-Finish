@@ -69,7 +69,7 @@ describe("brokenRule — the partner's own lines", () => {
   });
 
   it.each([
-    "Sure. What size would you like — small, medium or large?",
+    "Sure. What size would you like? Small, medium or large?",
     "Thanks for letting me know. Can I take your full name, please?",
     "Work has slowed down a bit for me lately.",
     "I like to relax at the weekend. How about you?",

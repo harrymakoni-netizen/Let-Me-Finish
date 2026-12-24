@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Let Me Finish",
     short_name: "Let Me Finish",
     description:
-      "A patient, private speech companion for adults who stammer. Your voice. Your words. Your pace.",
+      "A patient, private speech companion for children, teenagers and adults who stammer. Your voice. Your words. Your pace.",
     start_url: "/home",
     scope: "/",
     display: "standalone",

@@ -8,9 +8,9 @@ import { buildExport, parseImport } from "@/lib/data";
 import { useApp, useConsent, useData, useTx } from "@/lib/hooks";
 import { count, currentLanguage, msg, t } from "@/lib/i18n";
 import { ACCENT_NAMES, ACCENTS_FOR, type Accent } from "@/lib/speech/accents";
-import { SAMPLES, SAMPLE_VOICES } from "@/lib/speech/samples";
-import { loadVoices, voicesFor, type Speaker } from "@/lib/speech/speaker";
-import { chosenAccent, createSpeaker } from "@/lib/speech/voice";
+import { SAMPLE_VOICES } from "@/lib/speech/samples";
+import { loadVoices, voicesFor } from "@/lib/speech/speaker";
+import { chosenAccent } from "@/lib/speech/voice";
 import type { AppData, ListenerManner } from "@/lib/types";
 import { formatDay } from "@/lib/util";
 import { AgeSection } from "../age";
@@ -21,6 +21,7 @@ import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Segmented, Select, Toggle } from "../ui/form";
 import { PageHeader } from "../ui/layout";
+import { useSample } from "../voice-sample";
 
 const SECTIONS = [
   { id: "you", label: msg("You") },
@@ -182,30 +183,13 @@ function ConversationSettings() {
   );
 }
 
-/** Samples stop when you leave, and never talk over each other. */
-function useSample() {
-  const playing = useRef<Speaker | null>(null);
-  const stop = () => {
-    playing.current?.cancel();
-    playing.current = null;
-  };
-  useEffect(() => stop, []);
-  return (role: (typeof SAMPLE_VOICES)[number]["role"]) => {
-    stop();
-    const speaker = createSpeaker(() => role);
-    playing.current = speaker;
-    speaker?.unlock();
-    speaker?.speak(SAMPLES[currentLanguage()]);
-  };
-}
-
 /** `children` are any more switches that belong with the voices. */
 export function Voices({ children }: { children?: ReactNode }) {
   const voice = useData((d) => d.settings.voice);
   const update = useApp((s) => s.updateVoice);
   const usesAi = useConsent("ai");
   const [voices, setVoices] = useState<SpeechSynthesisVoice[] | null>(null);
-  const play = useSample();
+  const { play } = useSample();
   const lang = currentLanguage();
   const accents = ACCENTS_FOR[lang];
   // Lines nobody could record in advance, like the AI partner's, use the device's own voice.

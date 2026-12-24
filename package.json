@@ -2,7 +2,7 @@
   "name": "let-me-finish",
   "version": "0.1.0",
   "private": true,
-  "description": "Let Me Finish — a patient, privacy-first speech companion for adults who stammer.",
+  "description": "Let Me Finish — a patient, privacy-first speech companion for children, teenagers and adults who stammer.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,7 +11,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --trace off"
+    "test:e2e": "playwright test --trace off",
+    "strings": "node scripts/strings.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.7.0",

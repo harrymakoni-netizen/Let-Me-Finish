@@ -87,7 +87,7 @@ export function suggestsCrisis(text: string): boolean {
  * makes no promises, no diagnosis, and no claim that anyone is watching.
  */
 export const CRISIS_REPLY =
-  `${ASIDE_PREFIX} thank you for telling me — what you’re feeling matters. ` +
+  `${ASIDE_PREFIX} thank you for telling me. What you’re feeling matters. ` +
   "I’m a practice partner inside an app, so I can’t help the way a person can, and nobody is monitoring this conversation. " +
   "If you might act on these thoughts, or you’re in danger, please contact your local emergency number now. " +
   "You deserve real support: a crisis line or someone you trust can listen today, and the Support page has numbers for where you live. " +
@@ -142,7 +142,7 @@ export function brokenRule(line: string): ContractRule | null {
 }
 
 /** A line that is safe in any scene, used if a reply has to be withheld. */
-export const NEUTRAL_LINE = "Okay — go on.";
+export const NEUTRAL_LINE = "Okay, go on.";
 
 /** Said in place of a reply the AI service declined to give. */
 export const DECLINED_REPLY = `${ASIDE_PREFIX} I can’t respond to that here. We can carry on with the practice whenever you like.`;

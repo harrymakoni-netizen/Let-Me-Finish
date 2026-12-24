@@ -134,17 +134,17 @@ export const MODULES: Module[] = [
   },
   {
     id: "about-stammering",
-    title: "What stammering is, and isn't",
+    title: "What {stammering} is, and isn’t",
     version: "0.1",
     kind: "information",
     minutes: 3,
-    summary: "A short, plain overview. Not a diagnosis, and not a substitute for a therapist.",
+    summary: "A short, plain overview. Not a diagnosis, and not a substitute for a {therapist}.",
     steps: [],
     notes: [
-      "Stammering (stuttering) is a natural variation in how people speak. It often includes repeated sounds, stretched sounds and silent blocks.",
+      "{Stammering} is a natural variation in how people speak. It often includes repeated sounds, stretched sounds and silent blocks.",
       "It varies from person to person and from day to day. It is not caused by nervousness or lack of intelligence.",
       "Many people also feel tension, fear or the urge to avoid. Support exists for all of that, not only for speech.",
-      "This app cannot assess your speech or tell you how it will change. A speech and language therapist can.",
+      "This app cannot assess your speech or tell you how it will change. A {therapist} can.",
     ],
     contraindications: "General information only.",
     tags: ["information"],
@@ -155,8 +155,9 @@ export const MODULES: Module[] = [
 export function getModule(id: string) {
   return MODULES.find((m) => m.id === id);
 }
-export function searchModules(query: string) {
+/** `tx` puts the lessons in the words on the screen, because that is what people search for. */
+export function searchModules(query: string, tx: (text: string) => string = (text) => text) {
   const q = query.trim().toLowerCase();
   if (!q) return MODULES;
-  return MODULES.filter((m) => [m.title, m.summary, ...m.tags].join(" ").toLowerCase().includes(q));
+  return MODULES.filter((m) => [m.title, m.summary, ...m.tags].map(tx).join(" ").toLowerCase().includes(q));
 }

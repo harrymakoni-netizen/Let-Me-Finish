@@ -281,7 +281,7 @@ function Rehearse({ j }: { j: Journey }) {
   const n = j.rehearsalIds.length;
   return (
     <Card className="sm:p-9">
-      <h2 className="text-2xl">{n === 0 ? t("Try it with someone who waits") : n === 1 ? t("One rehearsal so far") : count(n, "{n} rehearsal so far", "{n} rehearsals so far")}</h2>
+      <h2 className="text-2xl">{n === 0 ? t("Try it with someone who waits") : count(n, "One rehearsal so far", "{n} rehearsals so far")}</h2>
       <p className="mt-2 max-w-prose text-ink-soft">
         {t("Rehearse as many times as is useful, or go straight to doing it. Your plan will be beside you in the conversation.")}
       </p>

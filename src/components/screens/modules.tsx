@@ -40,7 +40,7 @@ export function PracticeScreen() {
 
   const list =
     view === "library"
-      ? searchModules(query)
+      ? searchModules(query, tx)
       : view === "saved"
         ? MODULES.filter((m) => saved.includes(m.id))
         : MODULES.filter((m) => m.kind !== "information");

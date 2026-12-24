@@ -2,7 +2,7 @@
 
 *Your voice. Your words. Your pace.*
 
-A patient, private speech companion for adults who stammer. Built from the *Let Me Finish Development Blueprint* (v1.0, Nov 2026). It is a **working concept, not a clinically validated product**: it does not diagnose, treat or promise fluency.
+A patient, private speech companion for children, teenagers and adults who stammer, in six languages. Built from the *Let Me Finish Development Blueprint* (v1.0, Nov 2026). It is a **working concept, not a clinically validated product**: it does not diagnose, treat or promise fluency.
 
 ## The one promise, in code
 A person's turn stays open through silence, blocks, repetitions and speech-engine time-outs. **Only "I'm finished" ends it** (automatic end-of-turn is opt-in, and never fires before they have said something). That rule lives in a pure state machine (`src/lib/conversation/machine.ts`) with fuzz tests, and is checked again in the controller and in a real browser with a scripted microphone.

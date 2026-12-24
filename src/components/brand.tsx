@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { cx } from "@/lib/util";
 
 /** The arc of the fermata: broad where it holds, fine where it lands. Drawn 108 wide, 62 high. */
@@ -26,15 +27,23 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
-export function Wordmark({ href = "/home", className }: { href?: string; className?: string }) {
+/** `tight` leaves room for a language menu beside it on the smallest phones. */
+export function Wordmark({ href = "/home", tight, className }: { href?: string; tight?: boolean; className?: string }) {
   return (
     <Link
       href={href}
       className={cx("inline-flex min-h-12 items-center gap-3 rounded-lg pr-2", className)}
-      aria-label="Let Me Finish, home"
+      aria-label={t("Let Me Finish, home")}
     >
       <Mark className="w-10 shrink-0" />
-      <span className="whitespace-nowrap font-display text-[1.1875rem] font-semibold @max-2xs:hidden">Let Me Finish</span>
+      <span
+        className={cx(
+          "whitespace-nowrap font-display text-[1.1875rem] font-semibold",
+          tight ? "@max-[22rem]:hidden" : "@max-2xs:hidden",
+        )}
+      >
+        Let Me Finish
+      </span>
     </Link>
   );
 }

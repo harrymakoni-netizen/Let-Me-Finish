@@ -121,7 +121,7 @@ export function LanguageSelect({ compact, className }: { compact?: boolean; clas
         <span aria-hidden="true" className="max-sm:hidden">
           {LANGUAGES.find((l) => l.id === lang)?.name}
         </span>
-        <ChevronDown aria-hidden="true" className="size-4" />
+        <ChevronDown aria-hidden="true" className="size-4 max-sm:hidden" />
         <label htmlFor={id} className="sr-only">
           {t("Language")}
         </label>

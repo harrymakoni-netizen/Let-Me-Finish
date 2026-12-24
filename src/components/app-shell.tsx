@@ -273,7 +273,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <SkipLink />
       <header className="stage no-print @container">
         <div className="mx-auto flex min-h-16 max-w-[74rem] items-center justify-between gutter lg:min-h-18">
-          <Wordmark href="/" />
+          <Wordmark href="/" tight />
           <span className="flex items-center gap-1 sm:gap-4">
             <LanguageSelect compact />
             <Link
