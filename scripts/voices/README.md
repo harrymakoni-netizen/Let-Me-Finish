@@ -46,3 +46,6 @@ Kokoro speaks English, Spanish, Italian and most of the Portuguese and French pa
 Supertonic's licence comes with conditions that carry over to what it makes. Among them: say that the speech is computer-generated, and don't use it to harm or exploit children, to impersonate anyone, or to give medical advice. Nothing the app says should come near those, but have someone read the licence before launch. Changing the Supertonic parts in `cast.json` to Kokoro voices removes the question, everywhere but in German.
 
 The French Kokoro voice was trained on the [SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) recordings (CC BY 4.0). `espeak-ng` (GPL) and Whisper are only used while recording; nothing of theirs ships with the app.
+
+A file is named after the words it says, and browsers keep it for 30 days. If you record a line again without changing
+its words after the app has been published, people who have already heard it keep the old recording until then.
